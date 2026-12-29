@@ -3,7 +3,10 @@ import '../core/theme/theme.dart';
 import '../core/widgets/botanical_background.dart';
 import '../core/widgets/lv_icon.dart';
 import '../features/capture/capture_sheet.dart';
+import '../features/collections/collections_screen.dart';
+import '../features/growth/weekly_recap_screen.dart';
 import '../features/dictionary/dictionary_screen.dart';
+import '../features/dictionary/word_detail_screen.dart';
 import '../features/growth/growth_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/journal/journal_screen.dart';
@@ -19,6 +22,20 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   int _tab = 0;
+  int? _word;
+  String? _page; // "collections", "weekly" or a collection name
+
+  void _goTab(int i) => setState(() {
+        _tab = i;
+        _word = null;
+        _page = null;
+      });
+
+  void _openWord(int i) => setState(() {
+        _tab = 2;
+        _word = i;
+        _page = null;
+      });
 
   static const _tabs = [
     (LvGlyph.home, 'Home'),
@@ -27,6 +44,29 @@ class _AppShellState extends State<AppShell> {
     (LvGlyph.review, 'Review'),
     (LvGlyph.growth, 'Growth'),
   ];
+
+  void _openPage(String? page) => setState(() => _page = page);
+
+  void _back() {
+    if (_word != null) {
+      _goTab(2);
+    } else if (_page == 'collections') {
+      _goTab(2);
+    } else if (_page == 'weekly') {
+      _goTab(4);
+    } else if (_page != null) {
+      _openPage('collections');
+    } else {
+      _goTab(0);
+    }
+  }
+
+  Widget? _subPage() => switch (_page) {
+        null => null,
+        'collections' => CollectionsScreen(onOpen: _openPage),
+        'weekly' => WeeklyRecapScreen(onBack: () => _goTab(4)),
+        final String name => CollectionScreen(name: name, onBack: () => _openPage('collections'), onWord: _openWord),
+      };
 
   void _openProfile() => Navigator.push(
         context,
@@ -49,9 +89,9 @@ class _AppShellState extends State<AppShell> {
     final inset = MediaQuery.paddingOf(context).bottom;
     // Android back returns to Home before leaving the app.
     return PopScope(
-      canPop: _tab == 0,
+      canPop: _tab == 0 && _word == null && _page == null,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) setState(() => _tab = 0);
+        if (!didPop) _back();
       },
       child: Scaffold(
         body: BotanicalBackground(
@@ -61,12 +101,20 @@ class _AppShellState extends State<AppShell> {
               child: Column(children: [
                 _topBar(),
                 Expanded(
-                  child: IndexedStack(index: _tab, children: const [
-                    HomeScreen(),
-                    JournalScreen(),
-                    DictionaryScreen(),
-                    ReviewScreen(),
-                    GrowthScreen(),
+                  child: Stack(children: [
+                    Offstage(
+                      offstage: _word != null || _page != null,
+                      child: IndexedStack(index: _tab, children: [
+                          HomeScreen(onTab: _goTab, onWord: _openWord),
+                          JournalScreen(onWord: _openWord),
+                          DictionaryScreen(onWord: _openWord, onCollections: () => _openPage('collections')),
+                          const ReviewScreen(),
+                          GrowthScreen(onRecap: () => _openPage('weekly')),
+                        ]),
+                    ),
+                    if (_page != null) _subPage()!,
+                    if (_word != null)
+                      WordDetailScreen(key: ValueKey(_word), start: _word!, onBack: () => _goTab(2)),
                   ]),
                 ),
               ]),
@@ -81,11 +129,14 @@ class _AppShellState extends State<AppShell> {
 
   Widget _topBar() => Padding(
         padding: const EdgeInsets.fromLTRB(22, 12, 14, 8),
-        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        child: Row(children: [
           Text.rich(TextSpan(style: display(20), children: [
             const TextSpan(text: 'lexi'),
             TextSpan(text: 'vault', style: display(20, color: LvColors.accent)),
           ])),
+          const SizedBox(width: 6),
+          const LvIcon(LvGlyph.flower, size: 15, color: LvColors.sage),
+          const Spacer(),
           IconButton(
             tooltip: 'Profile and settings',
             onPressed: _openProfile,
@@ -144,7 +195,7 @@ class _AppShellState extends State<AppShell> {
       selected: active,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => setState(() => _tab = i),
+        onTap: () => _goTab(i),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),

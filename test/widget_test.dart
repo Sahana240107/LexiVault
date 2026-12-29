@@ -12,6 +12,6 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Close without saving'));
     await tester.pumpAndSettle();
-    expect(find.text('The capture form is built in Phase 1.'), findsNothing);
+    expect(find.text('Create my word card'), findsNothing);
   });
 }

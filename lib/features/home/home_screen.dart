@@ -1,13 +1,116 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/theme.dart';
 import '../../core/widgets/components.dart';
+import '../../core/widgets/lv_icon.dart';
+import '../../core/widgets/section.dart';
+import '../../data/sample_words.dart';
+import '../capture/capture_sheet.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, required this.onTab, required this.onWord});
+  final ValueChanged<int> onTab, onWord;
+
+  Widget _capture(BuildContext context, LvGlyph icon, String title, String note, int mode) => Expanded(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => showCaptureSheet(context, mode: mode),
+          child: LvCard(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 13),
+            child: Column(children: [
+              Container(
+                width: 32,
+                height: 32,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: const Color(0xFFF0E5E8), borderRadius: BorderRadius.circular(11)),
+                child: LvIcon(icon, size: 18, color: const Color(0xFF987B89)),
+              ),
+              const SizedBox(height: 7),
+              Text(title, style: sans(12, weight: 700)),
+              Text(note, textAlign: TextAlign.center, style: sans(11, color: LvColors.muted)),
+            ]),
+          ),
+        ),
+      );
 
   @override
-  Widget build(BuildContext context) => const PlaceholderPage(
-        eyebrow: 'Today',
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final date = '${months[now.month - 1]} ${now.day}';
+    const mini = ['Short-lived · adjective', 'Happy discovery · noun', 'Giving off light · adj.'];
+    return ListView(padding: pagePadding, children: [
+      PageHeader(
+        eyebrow: '${weekdays[now.weekday - 1]}, $date',
         title: 'Good evening,\nword collector.',
         subtitle: 'A little curiosity goes a long way.',
-      );
+      ),
+      const SectionHead('A word to keep', 'Today’s little discovery', trailing: Pill('WORD OF THE DAY')),
+      LvCard(
+        padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+        child: Stack(children: [
+          Positioned(right: 0, top: 0, child: LvIcon(LvGlyph.flower, size: 60, color: LvColors.sage.withAlpha(80))),
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            eyebrow('Adjective · /ɪˈfem.ər.əl/'),
+            const SizedBox(height: 8),
+            Row(children: [
+              Text('Ephemeral', style: serif(38)),
+              IconButton(
+                tooltip: 'Play pronunciation',
+                onPressed: () => soon(context, 'Pronunciation arrives in Phase 4'),
+                icon: const LvIcon(LvGlyph.speaker, size: 18, color: LvColors.accent),
+              ),
+            ]),
+            Text(sampleWords[0].meaning, style: serif(16, weight: 500)),
+            const SizedBox(height: 10),
+            LvButton('Explore this word', kind: LvButtonKind.soft, onPressed: () => onWord(0)),
+          ]),
+        ]),
+      ),
+      const SectionHead('Make it a moment', 'Capture a word'),
+      Row(children: [
+        _capture(context, LvGlyph.keyboard, 'Type it', 'Type or chat', 0),
+        const SizedBox(width: 9),
+        _capture(context, LvGlyph.mic, 'Speak it', 'Voice capture', 1),
+        const SizedBox(width: 9),
+        _capture(context, LvGlyph.arrow, 'Share it', 'From anywhere', 2),
+      ]),
+      SectionHead('Your $date', 'Today’s collection',
+          trailing: TextButton(onPressed: () => onTab(1), child: Text('See all →', style: sans(11, weight: 700, color: const Color(0xFF8B7180))))),
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(children: [
+          for (var i = 0; i < 3; i++)
+            Padding(
+              padding: const EdgeInsets.only(right: 9),
+              child: GestureDetector(
+                onTap: () => onWord(i),
+                child: LvCard(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(sampleWords[i].name, style: serif(18)),
+                    Text(mini[i], style: sans(11, color: LvColors.muted)),
+                  ]),
+                ),
+              ),
+            ),
+        ]),
+      ),
+      const SectionHead('A gentle nudge', 'Time to revisit'),
+      LvCard(
+        child: Row(children: [
+          Stack(alignment: Alignment.center, children: [
+            const SizedBox(width: 44, height: 44, child: CircularProgressIndicator(value: .72, strokeWidth: 5, color: LvColors.sage2, backgroundColor: Color(0xFFE9E6DF))),
+            Text('72%', style: sans(11, weight: 700, color: LvColors.sage2)),
+          ]),
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('4 words are waiting', style: serif(17)),
+              Text('A few minutes today will help them stay.', style: sans(11, color: LvColors.muted)),
+            ]),
+          ),
+          LvButton('Review', kind: LvButtonKind.soft, onPressed: () => onTab(3)),
+        ]),
+      ),
+    ]);
+  }
 }
