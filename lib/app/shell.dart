@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../core/theme/theme.dart';
 import '../core/widgets/botanical_background.dart';
 import '../core/widgets/lv_icon.dart';
+import '../data/profile_store.dart';
 import '../features/capture/capture_sheet.dart';
 import '../features/collections/collections_screen.dart';
 import '../features/growth/weekly_recap_screen.dart';
@@ -143,7 +144,10 @@ class _AppShellState extends State<AppShell> {
             icon: CircleAvatar(
               radius: 17,
               backgroundColor: const Color(0xFFF0E5E8),
-              child: Text('S', style: serif(13, color: const Color(0xFF8C7180))),
+              child: ListenableBuilder(
+                listenable: profileStore,
+                builder: (_, __) => Text(profileStore.initial, style: serif(13, color: const Color(0xFF8C7180))),
+              ),
             ),
           ),
         ]),
