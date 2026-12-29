@@ -1,0 +1,28 @@
+name: lexivault
+description: A personal vocabulary garden.
+publish_to: none
+version: 0.1.0+1
+environment:
+  sdk: ^3.5.0
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_svg: ^2.0.10
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: any
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/watermark/
+  fonts:
+    - family: DMSans
+      fonts: [{asset: assets/fonts/DMSans.ttf}]
+    - family: Playfair
+      fonts: [{asset: assets/fonts/Playfair.ttf}]
+    - family: Cormorant
+      fonts:
+        - asset: assets/fonts/Cormorant.ttf
+        - asset: assets/fonts/Cormorant-Italic.ttf
+          style: italic
