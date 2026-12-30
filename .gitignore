@@ -8,3 +8,5 @@ env.json
 .env
 backend/.venv/
 __pycache__/
+android/key.properties
+*.jks

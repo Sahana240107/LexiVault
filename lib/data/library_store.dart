@@ -18,6 +18,9 @@ class LibraryStore extends ChangeNotifier {
   /// 0 newest, 1 oldest, 2 A–Z.
   int sort = 0;
 
+  /// True when the last refresh failed and the cached copy is showing.
+  bool offline = false;
+
   List<Word> get sorted => switch (sort) {
         1 => words.reversed.toList(),
         2 => [...words]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase())),
@@ -67,12 +70,19 @@ class LibraryStore extends ChangeNotifier {
       final rows = await _db.from('entries').select().order('created_at', ascending: false);
       final names = await _db.from('collections').select('name').order('name');
       if (_user != user) return;
+      offline = false;
       words = [for (final r in rows) Word(r)];
       custom = [for (final r in names) r['name'] as String];
       await _changed();
     } catch (e) {
       debugPrint('Library not refreshed: $e');
+      offline = true;
+      notifyListeners();
     }
+  }
+
+  Future<void> retry() async {
+    if (_user != null) await load(_user!);
   }
 
   Future<void> _changed() async {

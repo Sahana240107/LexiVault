@@ -9,14 +9,17 @@ class CardException implements Exception {
   final String message;
 }
 
-Future<Map<String, dynamic>> makeCard(Draft d, List<String> collections) async {
+Future<Map<String, dynamic>> makeCard(Draft d, List<String> collections) =>
+    postAi('/cards', {'text': d.text, 'context': d.context, 'collections': collections});
+
+Future<Map<String, dynamic>> postAi(String path, Map<String, dynamic> body) async {
   try {
     final token = Supabase.instance.client.auth.currentSession?.accessToken;
     final response = await http
-        .post(Uri.parse('$apiUrl/cards'),
+        .post(Uri.parse('$apiUrl$path'),
             headers: {'Authorization': 'Bearer $token', 'Content-Type': 'application/json'},
-            body: jsonEncode({'text': d.text, 'context': d.context, 'collections': collections}))
-        .timeout(const Duration(seconds: 45));
+            body: jsonEncode(body))
+        .timeout(const Duration(seconds: 90));
     final json = jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
     if (response.statusCode != 200) {
       throw CardException(json['detail'] is String ? json['detail'] : 'The card could not be made.');

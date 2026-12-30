@@ -1,9 +1,12 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/theme/theme.dart';
 import '../../core/widgets/components.dart';
 import '../../core/widgets/section.dart';
 import '../../data/device.dart';
+import '../../data/library_store.dart';
+import '../../data/profile_store.dart';
 import '../auth/auth_screens.dart';
 import '../onboarding/onboarding_screen.dart';
 
@@ -26,6 +29,17 @@ class ProfileScreen extends StatelessWidget {
         ),
       ]);
 
+  Future<void> _export(BuildContext context) => guard(context, () async {
+        final backup = const JsonEncoder.withIndent('  ').convert({
+          'exported_at': DateTime.now().toIso8601String(),
+          'profile': profileStore.data,
+          'collections': library.custom,
+          'entries': [for (final w in library.words) w.row],
+        });
+        final name = 'lexivault-${DateTime.now().toIso8601String().split('T').first}.json';
+        if (await saveFile(name, backup) && context.mounted) soon(context, 'Backup saved');
+      });
+
   @override
   Widget build(BuildContext context) {
     void open(Widget page) => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => page));
@@ -39,9 +53,7 @@ class ProfileScreen extends StatelessWidget {
       ]),
       _group('Account and data', [
         ('Change password', () => open(const NewPasswordScreen())),
-        ('Export my vocabulary', () => soon(context, 'Export arrives in Phase 6')),
-        ('Privacy and data', () => soon(context, 'Privacy details arrive in Phase 6')),
-        ('Delete account', () => soon(context, 'Account deletion arrives in Phase 6')),
+        ('Export my vocabulary', () => _export(context)),
         ('Sign out', () => guard(context, () => Supabase.instance.client.auth.signOut())),
       ]),
     ]);

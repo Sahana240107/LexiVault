@@ -21,7 +21,7 @@ class _PreviewState extends State<PreviewScreen> {
   final _meaning = TextEditingController(), _example = TextEditingController(), _tags = TextEditingController();
   Map<String, dynamic>? _card;
   String? _error;
-  bool _saving = false;
+  bool _saving = false, _usedPrepared = false;
 
   @override
   void initState() {
@@ -43,7 +43,9 @@ class _PreviewState extends State<PreviewScreen> {
       _error = null;
     });
     try {
-      final card = await makeCard(widget.draft, library.categories);
+      final prepared = _usedPrepared ? null : widget.draft.card;
+      _usedPrepared = true;
+      final card = prepared ?? await makeCard(widget.draft, library.categories);
       if (!mounted) return;
       _meaning.text = card['meaning'];
       _example.text = widget.draft.example.isNotEmpty ? widget.draft.example : card['example'];

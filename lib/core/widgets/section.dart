@@ -53,7 +53,9 @@ class WordRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
-        child: GestureDetector(
+        child: Semantics(
+          button: true,
+          child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
           child: LvCard(
@@ -78,6 +80,6 @@ class WordRow extends StatelessWidget {
               const LvIcon(LvGlyph.arrow, size: 16, color: LvColors.accent),
             ]),
           ),
-        ),
+        )),
       );
 }

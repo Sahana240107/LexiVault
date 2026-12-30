@@ -4,11 +4,10 @@ import '../../core/widgets/components.dart';
 import '../../core/widgets/lv_icon.dart';
 import '../../core/widgets/section.dart';
 import '../../data/word.dart';
-import '../../data/daily_words.dart';
-import '../../data/device.dart';
-import '../../data/draft.dart';
 import '../../data/library_store.dart';
+import '../../data/profile_store.dart';
 import '../capture/capture_sheet.dart';
+import 'daily_card.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, required this.onTab, required this.onWord});
@@ -40,44 +39,19 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
-    final (daily, part, sound, meaning) = wordOfTheDay();
-    final saved = library.words.where((w) => w.name.toLowerCase() == daily.toLowerCase()).firstOrNull;
+    final count = library.words.where((w) => w.daysAgo == 0).length;
+    final goal = (profileStore.data['daily_goal'] as int?) ?? 6;
+    final greeting = now.hour < 12 ? 'Good morning' : (now.hour < 17 ? 'Good afternoon' : 'Good evening');
     final date = '${months[now.month - 1]} ${now.day}';
     final today = library.words.where((w) => w.daysAgo == 0).take(3).toList();
     return ListView(padding: pagePadding, children: [
       PageHeader(
         eyebrow: '${weekdays[now.weekday - 1]}, $date',
-        title: 'Good evening,\nword collector.',
+        title: '$greeting,\nword collector.',
         subtitle: 'A little curiosity goes a long way.',
       ),
       const SectionHead('A word to keep', 'Today’s little discovery', trailing: Pill('WORD OF THE DAY')),
-      LvCard(
-        padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
-        child: Stack(children: [
-          Positioned(right: 0, top: 0, child: LvIcon(LvGlyph.flower, size: 60, color: LvColors.sage.withAlpha(80))),
-          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            eyebrow('$part · $sound'),
-            const SizedBox(height: 8),
-            Row(children: [
-              Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(daily, style: serif(38)))),
-              IconButton(
-                tooltip: 'Play pronunciation',
-                onPressed: () => speak(daily),
-                icon: const LvIcon(LvGlyph.speaker, size: 18, color: LvColors.accent),
-              ),
-            ]),
-            Text(meaning, style: serif(16, weight: 500)),
-            const SizedBox(height: 10),
-            LvButton('Explore this word', kind: LvButtonKind.soft, onPressed: () {
-              if (saved != null) {
-                onWord(saved.id);
-              } else {
-                draft.value = Draft(text: daily);
-              }
-            }),
-          ]),
-        ]),
-      ),
+      DailyCard(onWord: onWord),
       const SectionHead('Make it a moment', 'Capture a word'),
       Row(children: [
         _capture(context, LvGlyph.keyboard, 'Type it', 'Type or chat', 0),
@@ -88,6 +62,16 @@ class HomeScreen extends StatelessWidget {
       ]),
       SectionHead('Your $date', 'Today’s collection',
           trailing: TextButton(onPressed: () => onTab(1), child: Text('See all →', style: sans(11, weight: 700, color: const Color(0xFF8B7180))))),
+      LinearProgressIndicator(
+        value: (count / goal).clamp(0.0, 1.0),
+        minHeight: 5,
+        borderRadius: BorderRadius.circular(9),
+        color: LvColors.sage2,
+        backgroundColor: const Color(0xFFE9E6DF),
+      ),
+      const SizedBox(height: 6),
+      Text('$count of $goal words today', style: sans(11, color: LvColors.muted)),
+      const SizedBox(height: 10),
       SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Row(children: [

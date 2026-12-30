@@ -53,6 +53,16 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
     return ListView(padding: pagePadding, children: [
       const PageHeader(eyebrow: 'Every word you’ve kept', title: 'My dictionary', subtitle: 'A little library that’s entirely yours.'),
       const SizedBox(height: 16),
+      if (library.offline) ...[
+        LvCard(
+          child: Column(children: [
+            Text('You’re offline', style: serif(18)),
+            Text('Saved words are still readable.', style: sans(11, color: LvColors.muted)),
+            TextButton(onPressed: library.retry, child: Text('Try again', style: sans(11, weight: 700))),
+          ]),
+        ),
+        const SizedBox(height: 10),
+      ],
       TextField(
         onChanged: (v) => setState(() => _query = v),
         style: sans(12),

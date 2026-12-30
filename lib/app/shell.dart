@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../core/theme/theme.dart';
 import '../core/widgets/botanical_background.dart';
 import '../core/widgets/lv_icon.dart';
+import '../data/daily_word_store.dart';
 import '../data/device.dart';
 import '../data/draft.dart';
 import '../data/library_store.dart';
@@ -155,7 +156,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
               child: Column(children: [
                 _topBar(),
                 Expanded(
-                  child: ListenableBuilder(listenable: library, builder: (_, __) => Stack(children: [
+                  child: ListenableBuilder(listenable: Listenable.merge([library, profileStore, dailyWord]), builder: (_, __) => Stack(children: [
                     Offstage(
                       offstage: draft.value != null || _word != null || _page != null,
                       child: IndexedStack(index: _tab, children: [

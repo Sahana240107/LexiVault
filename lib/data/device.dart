@@ -20,3 +20,6 @@ void onShared(void Function()? callback) => _channel.setMethodCallHandler(callba
     : (call) async {
         if (call.method == 'shared') callback();
       });
+
+/// Opens Android's "save to" screen. False if it was cancelled.
+Future<bool> saveFile(String name, String text) async => await _call<bool>('save', {'name': name, 'text': text}) ?? false;

@@ -16,6 +16,8 @@ class MainActivity : FlutterActivity() {
     private var channel: MethodChannel? = null
     private var shared: String? = null
     private var listening: MethodChannel.Result? = null
+    private var saving: MethodChannel.Result? = null
+    private var backup = ""
     private var tts: TextToSpeech? = null
     private var ttsReady = false
 
@@ -45,6 +47,16 @@ class MainActivity : FlutterActivity() {
                     result.success(ttsReady)
                 }
                 "listen" -> listen(result)
+                "save" -> {
+                    saving?.success(false)
+                    saving = result
+                    backup = call.argument<String>("text") ?: ""
+                    val create = Intent(Intent.ACTION_CREATE_DOCUMENT)
+                        .addCategory(Intent.CATEGORY_OPENABLE)
+                        .setType("application/json")
+                        .putExtra(Intent.EXTRA_TITLE, call.argument<String>("name"))
+                    startActivityForResult(create, SAVE)
+                }
                 else -> result.notImplemented()
             }
         }
@@ -69,6 +81,21 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == SAVE) {
+            val uri = data?.data
+            if (resultCode != Activity.RESULT_OK || uri == null) {
+                saving?.success(false)
+            } else {
+                try {
+                    contentResolver.openOutputStream(uri)!!.use { it.write(backup.toByteArray()) }
+                    saving?.success(true)
+                } catch (e: Exception) {
+                    saving?.error("save", e.message, null)
+                }
+            }
+            saving = null
+            return
+        }
         if (requestCode != SPEECH) {
             super.onActivityResult(requestCode, resultCode, data)
             return
@@ -100,5 +127,6 @@ class MainActivity : FlutterActivity() {
 
     private companion object {
         const val SPEECH = 4101
+        const val SAVE = 4102
     }
 }

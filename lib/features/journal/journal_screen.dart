@@ -32,7 +32,13 @@ class _JournalScreenState extends State<JournalScreen> {
     final date = DateTime(_month.year, _month.month, day);
     final level = _count(date).clamp(0, 4);
     final selected = DateUtils.isSameDay(date, _selected);
-    return GestureDetector(
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: '${months[_month.month - 1]} $day, ${_count(date)} words',
+      excludeSemantics: true,
+      onTap: () => setState(() => _selected = date),
+      child: GestureDetector(
       onTap: () => setState(() => _selected = date),
       child: Container(
         padding: const EdgeInsets.all(2),
@@ -42,7 +48,7 @@ class _JournalScreenState extends State<JournalScreen> {
           child: Center(child: Text('$day', style: sans(12, color: level == 4 ? Colors.white : const Color(0xFF756D70)))),
         ),
       ),
-    );
+    ));
   }
 
   @override

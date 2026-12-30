@@ -1,5 +1,6 @@
 import json
 import os
+import random
 
 import groq
 import httpx
@@ -73,3 +74,60 @@ async def cards(body: CardRequest, authorization: str = Header()):
     except (groq.APIError, ValueError, TypeError) as error:
         print("AI error:", error)
         raise HTTPException(502, "The AI service could not make this card")
+
+
+DAILY_SCHEMA = obj({
+    "word": text, "part_of_speech": text, "pronunciation": text,
+    "meaning": text, "explanation": text,
+    "example_sentences": words, "synonyms": words, "antonyms": words,
+})
+
+DAILY_PROMPT = """You are an expert English vocabulary educator helping users improve their vocabulary.
+Generate ONE interesting and useful English word for the Word of the Day feature of LexiVault.
+Requirements:
+* Select a meaningful word that users can practically use in everyday conversations, academic writing, professional communication, or expressive writing.
+* Prefer words that are moderately challenging and help expand vocabulary.
+* Avoid extremely basic words and overly obscure or archaic words.
+* Do not generate a word that appears in the previously used words list.
+* Vary the vocabulary across different categories and contexts.
+* Ensure the word is authentic and its meaning is accurate.
+Give a clear, concise meaning, an easy-to-understand explanation, two example
+sentences, three synonyms and two antonyms. Generate only one word."""
+
+THEMES = ["everyday conversation", "academic writing",
+          "professional communication", "expressive writing"]
+
+
+class DailyRequest(BaseModel):
+    used: list[str] = Field(default=[], max_length=400)
+
+
+@app.post("/daily-word")
+async def daily_word(body: DailyRequest, authorization: str = Header()):
+    await check_user(authorization)
+    used = {w.lower() for w in body.used}
+    try:
+        for _ in range(3):
+            result = await ai.chat.completions.create(
+                model=MODEL,
+                messages=[
+                    {"role": "system", "content": DAILY_PROMPT},
+                    {"role": "user", "content":
+                        f"Context for this word: {random.choice(THEMES)}.\n"
+                        f"Previously used words: {', '.join(sorted(used)) or 'none'}"}],
+                response_format={"type": "json_schema", "json_schema": {
+                    "name": "daily_word", "strict": True, "schema": DAILY_SCHEMA}},
+                reasoning_effort="low",
+                max_completion_tokens=1500,
+                temperature=1,
+            )
+            card = json.loads(result.choices[0].message.content)
+            if card["word"].strip().lower() not in used:
+                return card
+            used.add(card["word"].strip().lower())
+    except groq.RateLimitError:
+        raise HTTPException(429, "The free AI limit is reached. Try again later.")
+    except (groq.APIError, ValueError, TypeError) as error:
+        print("AI error:", error)
+        raise HTTPException(502, "The AI service could not make today's word")
+    raise HTTPException(502, "Could not find a new word. Try again.")
