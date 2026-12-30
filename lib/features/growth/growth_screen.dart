@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import '../../core/theme/theme.dart';
 import '../../core/widgets/components.dart';
 import '../../core/widgets/section.dart';
+import '../../data/library_store.dart';
+import '../../data/stats.dart';
+import 'growth_cards.dart';
 
 Widget statGrid(List<(String, String, String?)> stats) => Column(children: [
       for (var i = 0; i < stats.length; i += 2)
@@ -28,8 +31,9 @@ Widget statGrid(List<(String, String, String?)> stats) => Column(children: [
     ]);
 
 class BigNumberCard extends StatelessWidget {
-  const BigNumberCard({super.key, required this.over, required this.children});
+  const BigNumberCard({super.key, required this.over, required this.number, required this.children});
   final String over;
+  final int number;
   final List<Widget> children;
 
   @override
@@ -43,7 +47,7 @@ class BigNumberCard extends StatelessWidget {
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           eyebrow(over),
-          Text('18', style: display(42, color: const Color(0xFF718B70))),
+          Text('$number', style: display(42, color: const Color(0xFF718B70))),
           ...children,
         ]),
       );
@@ -54,47 +58,64 @@ class GrowthScreen extends StatelessWidget {
   final VoidCallback onRecap;
 
   @override
-  Widget build(BuildContext context) => ListView(padding: pagePadding, children: [
-        const PageHeader(eyebrow: 'Look how far you’ve come', title: 'Your growth', subtitle: 'Small discoveries become a rich vocabulary.'),
-        const SizedBox(height: 16),
-        statGrid(const [
-          ('128', 'Words collected', '↗ 18 this week'),
-          ('86', 'Words retained', '↗ 8% this month'),
-          ('24', 'Currently learning', 'On your learning path'),
-          ('12', 'Need attention', 'Ready for another look'),
-        ]),
-        const SizedBox(height: 2),
-        LvCard(
-          padding: const EdgeInsets.all(16),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            eyebrow('Your collection'),
-            Text('Words, week by week', style: display(18)),
-            const SizedBox(height: 15),
-            SizedBox(
-              height: 105,
-              child: Row(crossAxisAlignment: CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-                for (final (i, h) in [.34, .58, .42, .76, .54, .90, .68].indexed)
-                  Container(
+  Widget build(BuildContext context) {
+    final words = library.words;
+    final week = WeekStats(words, library.reviews, DateTime.now());
+    final most = week.perDay.fold(1, (a, b) => b > a ? b : a);
+    return ListView(padding: pagePadding, children: [
+      const PageHeader(eyebrow: 'Look how far you’ve come', title: 'Your growth', subtitle: 'Small discoveries become a rich vocabulary.'),
+      const SizedBox(height: 16),
+      statGrid([
+        ('${words.length}', 'Words collected', '↗ ${week.added.length} this week'),
+        ('${words.where((w) => w.step >= 4).length}', 'Words retained', 'Familiar or mastered'),
+        ('${words.where((w) => w.learningState == 'Learning').length}', 'Currently learning', 'On your learning path'),
+        ('${words.where((w) => w.needsAttention).length}', 'Need attention', 'Ready for another look'),
+      ]),
+      const SizedBox(height: 2),
+      LvCard(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          eyebrow('Your collection'),
+          Text('Words, week by week', style: display(18)),
+          const SizedBox(height: 15),
+          SizedBox(
+            height: 105,
+            child: Row(crossAxisAlignment: CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
+              for (final (i, n) in week.perDay.indexed)
+                Semantics(
+                  label: '${n == 1 ? '1 word' : '$n words'} on day ${i + 1}',
+                  child: Container(
                     width: 20,
-                    height: 105 * h,
+                    height: n == 0 ? 3 : 105 * n / most,
                     decoration: BoxDecoration(color: i.isOdd ? LvColors.rose2 : LvColors.sage, borderRadius: const BorderRadius.vertical(top: Radius.circular(7))),
                   ),
-              ]),
-            ),
-            const Divider(height: 1, color: LvColors.line),
-            const SizedBox(height: 7),
-            Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-              for (final d in ['M', 'T', 'W', 'T', 'F', 'S', 'S']) SizedBox(width: 20, child: Text(d, textAlign: TextAlign.center, style: sans(11, color: LvColors.muted))),
+                ),
             ]),
+          ),
+          const Divider(height: 1, color: LvColors.line),
+          const SizedBox(height: 7),
+          Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
+            for (final d in ['M', 'T', 'W', 'T', 'F', 'S', 'S']) SizedBox(width: 20, child: Text(d, textAlign: TextAlign.center, style: sans(11, color: LvColors.muted))),
           ]),
-        ),
-        const SizedBox(height: 15),
-        BigNumberCard(over: 'This week, in words', children: [
-          Text('new words found their way to you.', style: display(18)),
-          const SizedBox(height: 6),
-          Text('You remembered 14 words on your first try. That’s lovely progress. Keep returning to the ones that need a little more care.', style: sans(12, color: LvColors.muted)),
-          const SizedBox(height: 10),
-          LvButton('Read your weekly recap →', kind: LvButtonKind.soft, onPressed: onRecap),
         ]),
-      ]);
+      ),
+      // not const, so they refresh when the library changes
+      StreakCard(), // ignore: prefer_const_constructors
+      AccuracyCard(), // ignore: prefer_const_constructors
+      BreakdownCard(), // ignore: prefer_const_constructors
+      const SizedBox(height: 15),
+      BigNumberCard(over: 'This week, in words', number: week.added.length, children: [
+        Text('new words found their way to you.', style: display(18)),
+        const SizedBox(height: 6),
+        Text(
+          library.reviews.every((r) => r.at.isBefore(week.start))
+              ? 'No reviews yet this week. A few minutes will help your words stay.'
+              : 'You remembered ${week.firstTry} on your first try. Keep returning to the ones that need a little more care.',
+          style: sans(12, color: LvColors.muted),
+        ),
+        const SizedBox(height: 10),
+        LvButton('Read your weekly recap →', kind: LvButtonKind.soft, onPressed: onRecap),
+      ]),
+    ]);
+  }
 }

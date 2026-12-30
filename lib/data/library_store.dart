@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'schedule.dart';
+import 'stats.dart';
 import 'word.dart';
 
 const builtInCollections = ['Everyday English', 'Academic vocabulary', 'Professional English', 'Emotions & expressions', 'Descriptive words'];
@@ -10,6 +11,8 @@ const builtInCollections = ['Everyday English', 'Academic vocabulary', 'Professi
 class LibraryStore extends ChangeNotifier {
   List<Word> words = [];
   List<String> custom = [];
+  List<Review> reviews = [];
+  final List<Map<String, dynamic>> _reviewRows = [];
   String? _user;
 
   SupabaseClient get _db => Supabase.instance.client;
@@ -65,12 +68,20 @@ class LibraryStore extends ChangeNotifier {
       final json = jsonDecode(cached) as Map<String, dynamic>;
       words = [for (final r in json['words']) Word(Map<String, dynamic>.from(r))];
       custom = List<String>.from(json['custom']);
+      _setReviews(json['reviews'] ?? const []);
       notifyListeners();
     }
     try {
       final rows = await _db.from('entries').select().order('created_at', ascending: false);
       final names = await _db.from('collections').select('name').order('name');
+      final history = <Map<String, dynamic>>[];
+      while (true) {
+        final page = await _db.from('reviews').select('entry_id,rating,created_at').order('id', ascending: false).range(history.length, history.length + 999);
+        history.addAll(page);
+        if (page.length < 1000) break;
+      }
       if (_user != user) return;
+      _setReviews(history);
       offline = false;
       words = [for (final r in rows) Word(r)];
       custom = [for (final r in names) r['name'] as String];
@@ -91,7 +102,20 @@ class LibraryStore extends ChangeNotifier {
       'misses': w.misses + (rating == Rating.forgot ? 1 : 0),
       if (confused != null) 'confused_with': confused,
     });
-    await _db.from('reviews').insert({'entry_id': w.id, 'mode': mode, 'rating': rating.name});
+    final row = await _db.from('reviews').insert({'entry_id': w.id, 'mode': mode, 'rating': rating.name}).select('entry_id,rating,created_at').single();
+    _setReviews([row, ..._reviewRows]);
+    await _changed();
+  }
+
+  void _setReviews(List<dynamic> rows) {
+    final copy = [for (final r in rows) Map<String, dynamic>.from(r)];
+    _reviewRows
+      ..clear()
+      ..addAll(copy);
+    reviews = [
+      for (final r in copy)
+        (entryId: r['entry_id'] as String, remembered: r['rating'] != 'forgot', at: DateTime.parse(r['created_at']).toLocal()),
+    ];
   }
 
   Future<void> retry() async {
@@ -103,7 +127,7 @@ class LibraryStore extends ChangeNotifier {
     final user = _user;
     if (user == null) return;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_key(user), jsonEncode({'words': [for (final w in words) w.row], 'custom': custom}));
+    await prefs.setString(_key(user), jsonEncode({'words': [for (final w in words) w.row], 'custom': custom, 'reviews': _reviewRows}));
   }
 
   Future<void> add(Map<String, dynamic> values) async {
@@ -135,6 +159,7 @@ class LibraryStore extends ChangeNotifier {
     _user = null;
     words = [];
     custom = [];
+    _setReviews(const []);
     notifyListeners();
     if (user != null) (await SharedPreferences.getInstance()).remove(_key(user));
   }
