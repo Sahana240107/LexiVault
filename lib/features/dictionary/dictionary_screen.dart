@@ -57,8 +57,8 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
         LvCard(
           child: Column(children: [
             Text('You’re offline', style: serif(18)),
-            Text('Saved words are still readable.', style: sans(11, color: LvColors.muted)),
-            TextButton(onPressed: library.retry, child: Text('Try again', style: sans(11, weight: 700))),
+            Text(library.pending > 0 ? 'Your changes will sync when you reconnect.' : 'Saved words are still readable.', style: sans(11, color: LvColors.muted)),
+            TextButton(onPressed: library.refresh, child: Text('Try again', style: sans(11, weight: 700))),
           ]),
         ),
         const SizedBox(height: 10),

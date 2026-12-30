@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/supabase_config.dart';
 import 'draft.dart';
+import 'profile_store.dart';
 
 class CardException implements Exception {
   const CardException(this.message);
@@ -18,7 +19,11 @@ Future<Map<String, dynamic>> postAi(String path, Map<String, dynamic> body) asyn
     final response = await http
         .post(Uri.parse('$apiUrl$path'),
             headers: {'Authorization': 'Bearer $token', 'Content-Type': 'application/json'},
-            body: jsonEncode(body))
+            body: jsonEncode({
+              ...body,
+              'level': profileStore.data['level'] ?? '',
+              'interests': profileStore.data['interests'] ?? const [],
+            }))
         .timeout(const Duration(seconds: 90));
     final json = jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
     if (response.statusCode != 200) {

@@ -48,7 +48,10 @@ class ProfileScreen extends StatelessWidget {
       _group('Learning', [
         ('Name and level', () => open(const OnboardingScreen(editStep: 0))),
         ('Goals, reminders and entry types', () => open(const OnboardingScreen(editStep: 1))),
-        ('Weekly recap notifications', () => soon(context, 'Notifications arrive in Phase 9')),
+        ('Weekly recap notifications', () async {
+          final on = await toggleRecap();
+          if (on != null && context.mounted) soon(context, on ? 'Weekly recap turned on' : 'Weekly recap turned off');
+        }),
         ('Pronunciation voice', () => speak('ephemeral')),
       ]),
       _group('Account and data', [

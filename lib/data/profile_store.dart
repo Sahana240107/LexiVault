@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class ProfileStore extends ChangeNotifier {
@@ -11,7 +13,18 @@ class ProfileStore extends ChangeNotifier {
   Future<void> load() async {
     final client = Supabase.instance.client;
     final user = client.auth.currentUser!;
-    final row = await client.from('profiles').select().eq('id', user.id).maybeSingle();
+    final prefs = await SharedPreferences.getInstance();
+    final Map<String, dynamic>? row;
+    try {
+      row = await client.from('profiles').select().eq('id', user.id).maybeSingle();
+    } catch (_) {
+      final cached = prefs.getString('profile_${user.id}');
+      if (cached == null) rethrow;
+      data = Map<String, dynamic>.from(jsonDecode(cached));
+      notifyListeners();
+      return;
+    }
+    if (row != null) await prefs.setString('profile_${user.id}', jsonEncode(row));
     data = row ?? {'display_name': user.userMetadata?['display_name'] ?? user.userMetadata?['full_name'] ?? ''};
     notifyListeners();
   }
@@ -21,6 +34,7 @@ class ProfileStore extends ChangeNotifier {
     final next = {...data, ...changes, 'id': client.auth.currentUser!.id};
     await client.from('profiles').upsert(next);
     data = next;
+    (await SharedPreferences.getInstance()).setString('profile_${next['id']}', jsonEncode(next));
     notifyListeners();
   }
 

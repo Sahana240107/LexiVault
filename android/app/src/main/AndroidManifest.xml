@@ -1,8 +1,11 @@
-
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Allow LexiVault to access the internet -->
+    <!-- Internet access -->
     <uses-permission android:name="android.permission.INTERNET"/>
+
+    <!-- Notification permissions -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
 
     <application
         android:label="lexivault"
@@ -45,7 +48,7 @@
                     android:host="login-callback"/>
             </intent-filter>
 
-            <!-- Allow sharing plain text into LexiVault -->
+            <!-- Receive shared text -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND"/>
                 <category android:name="android.intent.category.DEFAULT"/>
@@ -53,6 +56,18 @@
             </intent-filter>
 
         </activity>
+
+        <!-- Reminder receiver -->
+        <receiver
+            android:name=".Reminders"
+            android:exported="false">
+
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+            </intent-filter>
+
+        </receiver>
 
         <!-- Flutter plugin registration -->
         <meta-data

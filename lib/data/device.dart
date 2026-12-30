@@ -23,3 +23,9 @@ void onShared(void Function()? callback) => _channel.setMethodCallHandler(callba
 
 /// Opens Android's "save to" screen. False if it was cancelled.
 Future<bool> saveFile(String name, String text) async => await _call<bool>('save', {'name': name, 'text': text}) ?? false;
+
+/// [time] is "HH:mm", or null to turn the daily reminder off.
+Future<void> setReminder(String? time) => _call<void>('reminder', time);
+
+/// Returns whether the weekly recap is now on.
+Future<bool?> toggleRecap() => _call<bool>('recap');

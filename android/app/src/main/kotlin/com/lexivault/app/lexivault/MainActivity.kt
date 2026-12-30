@@ -3,6 +3,8 @@ package com.lexivault.app.lexivault
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
@@ -47,6 +49,17 @@ class MainActivity : FlutterActivity() {
                     result.success(ttsReady)
                 }
                 "listen" -> listen(result)
+                "reminder" -> {
+                    val time = call.arguments as String?
+                    if (time != null) askToNotify()
+                    Reminders.setDaily(this, time)
+                    result.success(null)
+                }
+                "recap" -> {
+                    val on = Reminders.toggleRecap(this)
+                    if (on) askToNotify()
+                    result.success(on)
+                }
                 "save" -> {
                     saving?.success(false)
                     saving = result
@@ -59,6 +72,13 @@ class MainActivity : FlutterActivity() {
                 }
                 else -> result.notImplemented()
             }
+        }
+    }
+
+    private fun askToNotify() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 4103)
         }
     }
 

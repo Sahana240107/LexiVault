@@ -98,15 +98,21 @@ class HomeScreen extends StatelessWidget {
       const SectionHead('A gentle nudge', 'Time to revisit'),
       LvCard(
         child: Row(children: [
-          Stack(alignment: Alignment.center, children: [
+          Column(mainAxisSize: MainAxisSize.min, children: [
+            Stack(alignment: Alignment.center, children: [
             SizedBox(width: 44, height: 44, child: CircularProgressIndicator(value: (reviewed / goal).clamp(0.0, 1.0), strokeWidth: 5, color: LvColors.sage2, backgroundColor: Color(0xFFE9E6DF))),
-            Text('${(reviewed / goal * 100).clamp(0, 100).round()}%', style: sans(11, weight: 700, color: LvColors.sage2)),
+            Column(mainAxisSize: MainAxisSize.min, children: [
+              Text('$reviewed/$goal', style: sans(11, weight: 700, color: LvColors.sage2)),
+            ]),
+          ]),
+            const SizedBox(height: 4),
+            Text('reviewed', style: sans(11, color: LvColors.muted)),
           ]),
           const SizedBox(width: 13),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(due == 1 ? '1 word is waiting' : '$due words are waiting', style: serif(17)),
-              Text('A few minutes today will help them stay.', style: sans(11, color: LvColors.muted)),
+              Text(due == 0 ? 'All caught up' : (due == 1 ? '1 word is waiting' : '$due words are waiting'), style: serif(17)),
+              Text(due == 0 ? 'Come back when more words are ready.' : 'A few minutes today will help them stay.', style: sans(11, color: LvColors.muted)),
             ]),
           ),
           LvButton('Review', kind: LvButtonKind.soft, onPressed: () {

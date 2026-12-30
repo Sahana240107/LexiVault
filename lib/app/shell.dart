@@ -39,12 +39,15 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     draft.addListener(_refresh);
     WidgetsBinding.instance.addObserver(this);
     onShared(_receiveShared);
+    profileStore.addListener(_reminder);
+    _reminder();
     WidgetsBinding.instance.addPostFrameCallback((_) => _receiveShared());
   }
 
   @override
   void dispose() {
     onShared(null);
+    profileStore.removeListener(_reminder);
     draft.removeListener(_refresh);
     WidgetsBinding.instance.removeObserver(this);
     draft.value = null;
@@ -53,10 +56,15 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   void _refresh() => setState(() {});
 
+  void _reminder() => setReminder(profileStore.data['reminder_time'] as String?);
+
   // Today's word and list are recalculated when you return to the app.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _refresh();
+    if (state == AppLifecycleState.resumed) {
+      _refresh();
+      library.refresh();
+    }
   }
 
   /// Long passages become the context, so you can type the word you want from them.
