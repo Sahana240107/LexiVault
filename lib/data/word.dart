@@ -8,6 +8,7 @@ class Word {
   String get type => _text('type');
   String get meaning => _text('meaning');
   String get usage => _text('usage');
+  String get tags => _text('tags');
   String get simple => _text('simple');
   List<String> get synonyms => List<String>.from(row['synonyms'] ?? const []);
   List<String> get antonyms => List<String>.from(row['antonyms'] ?? const []);

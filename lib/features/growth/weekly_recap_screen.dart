@@ -8,14 +8,18 @@ import '../../data/word.dart';
 import 'growth_screen.dart';
 
 class WeeklyRecapScreen extends StatelessWidget {
-  const WeeklyRecapScreen({super.key, required this.onBack});
+  const WeeklyRecapScreen({super.key, required this.weeksAgo, required this.onWeek, required this.onWords, required this.onBack});
+  final int weeksAgo;
+  final ValueChanged<int> onWeek;
+  final ValueChanged<DateTime> onWords;
   final VoidCallback onBack;
 
   Widget _title(String text) => Padding(padding: const EdgeInsets.only(top: 25, bottom: 12), child: Text(text, style: display(20)));
 
   @override
   Widget build(BuildContext context) {
-    final week = WeekStats(library.words, library.reviews, DateTime.now());
+    final now = DateTime.now();
+    final week = WeekStats(library.words, library.reviews, DateTime(now.year, now.month, now.day - 7 * weeksAgo));
     final end = DateTime(week.start.year, week.start.month, week.start.day + 6);
     final best = week.best;
     final insight = week.sessions == 0
@@ -30,8 +34,14 @@ class WeeklyRecapScreen extends StatelessWidget {
         title: 'Your week in words',
         subtitle: 'A little note on everything you’ve learned.',
       ),
-      const SizedBox(height: 15),
+      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        TextButton(onPressed: () => onWeek(weeksAgo + 1), child: Text('‹ Earlier week', style: sans(11, weight: 700, color: const Color(0xFF8B7180)))),
+        if (weeksAgo > 0) TextButton(onPressed: () => onWeek(weeksAgo - 1), child: Text('Later week ›', style: sans(11, weight: 700, color: const Color(0xFF8B7180)))),
+      ]),
+      const SizedBox(height: 6),
       BigNumberCard(over: 'Words discovered', number: week.added.length, children: [Text('You showed up for your curiosity this week.', style: sans(12, color: LvColors.muted))]),
+      const SizedBox(height: 10),
+      LvButton(weeksAgo == 0 ? 'See this week’s words' : 'See that week’s words', kind: LvButtonKind.soft, onPressed: () => onWords(week.start)),
       const SizedBox(height: 16),
       statGrid([
         ('${week.recalled}', 'Successfully recalled', null),

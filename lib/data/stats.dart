@@ -7,11 +7,12 @@ DateTime weekStart(DateTime now) => DateTime(now.year, now.month, now.day - (now
 /// Everything the Growth and recap screens show for the week containing [now].
 class WeekStats {
   WeekStats(List<Word> words, List<Review> reviews, DateTime now) : start = weekStart(now) {
-    added = words.where((w) => !w.added.isBefore(start)).toList();
+    final end = DateTime(start.year, start.month, start.day + 7);
+    added = words.where((w) => !w.added.isBefore(start) && w.added.isBefore(end)).toList();
     for (final w in added) {
       perDay[w.added.weekday - 1]++;
     }
-    final week = reviews.where((r) => !r.at.isBefore(start)).toList()..sort((a, b) => a.at.compareTo(b.at));
+    final week = reviews.where((r) => !r.at.isBefore(start) && r.at.isBefore(end)).toList()..sort((a, b) => a.at.compareTo(b.at));
     final first = <String, bool>{};
     final hits = <String, int>{};
     final missed = <String>{};

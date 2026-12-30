@@ -85,6 +85,26 @@ class _PreviewState extends State<PreviewScreen> {
     if (mounted) setState(() => _saving = false);
   }
 
+  Future<void> _saveWithoutAi() async {
+    final d = widget.draft;
+    final name = d.text.replaceFirst(RegExp(r'^(please\s+)?save\s+', caseSensitive: false), '').trim();
+    if (name.isEmpty || name.length > 200) {
+      soon(context, 'Shorten the entry to 200 characters or fewer');
+      return;
+    }
+    await guard(context, () async {
+      await library.add({
+        'name': name,
+        'type': d.type ?? 'word',
+        if (d.category != null) 'category': d.category,
+        'context': d.context,
+        'usage': d.usage,
+        'example': d.example,
+      });
+      if (mounted) widget.onSaved();
+    });
+  }
+
   Widget _field(String label, TextEditingController c) => Padding(
         padding: const EdgeInsets.only(top: 12),
         child: TextField(
@@ -112,6 +132,8 @@ class _PreviewState extends State<PreviewScreen> {
               Text('Your text is safe. $_error', textAlign: TextAlign.center, style: sans(12, color: LvColors.muted)),
               const SizedBox(height: 12),
               LvButton('Try again', kind: LvButtonKind.soft, onPressed: _generate),
+              const SizedBox(height: 8),
+              LvButton('Save without AI', onPressed: _saveWithoutAi),
               const SizedBox(height: 8),
               LvButton('Back to capture', kind: LvButtonKind.outline, onPressed: widget.onBack),
             ],

@@ -8,7 +8,8 @@ import '../../data/profile_store.dart';
 import 'review_sheet.dart';
 
 class ReviewScreen extends StatelessWidget {
-  const ReviewScreen({super.key});
+  const ReviewScreen({super.key, required this.onWord});
+  final ValueChanged<String> onWord;
 
   static const _modes = [
     (LvGlyph.review, 'Meaning recall', 'Look at a word. Bring its meaning to mind.'),
@@ -87,7 +88,10 @@ class ReviewScreen extends StatelessWidget {
           for (final w in hard)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: LvCard(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => onWord(w.id),
+                child: LvCard(
                 child: SizedBox(
                   width: double.infinity,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -95,7 +99,7 @@ class ReviewScreen extends StatelessWidget {
                     Text('Missed ${w.misses} times${w.confusedWith.isEmpty ? '' : ' · often confused with ${w.confusedWith}'}', style: sans(11, color: LvColors.muted)),
                   ]),
                 ),
-              ),
+              )),
             ),
         ],
         const SectionHead('Your learning path', 'Spaced repetition'),

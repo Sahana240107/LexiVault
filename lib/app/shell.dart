@@ -11,6 +11,7 @@ import '../data/profile_store.dart';
 import '../features/dictionary/edit_entry_screen.dart';
 import '../features/capture/capture_sheet.dart';
 import '../features/collections/collections_screen.dart';
+import '../features/growth/week_words_screen.dart';
 import '../features/growth/weekly_recap_screen.dart';
 import '../features/dictionary/dictionary_screen.dart';
 import '../features/dictionary/word_detail_screen.dart';
@@ -31,6 +32,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   int _tab = 0;
   String? _word;
   String? _editing;
+  List<String>? _ids; // the set being swiped, when opened from a week
+  int _weeksAgo = 0;
+  DateTime? _weekStart;
   String? _page; // "collections", "weekly" or a collection name
 
   @override
@@ -82,6 +86,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     setState(() {
         _tab = i;
         _word = null;
+        _ids = null;
         _editing = null;
         _page = null;
     });
@@ -92,6 +97,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     setState(() {
         _tab = 2;
         _word = id;
+        _ids = null;
         _page = null;
     });
   }
@@ -104,6 +110,23 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     (LvGlyph.growth, 'Growth'),
   ];
 
+  void _openFromWeek(String id, List<String> ids) => setState(() {
+        _word = id;
+        _ids = ids;
+      });
+
+  void _closeWord() {
+    if (_ids == null) {
+      _goTab(2);
+    } else {
+      setState(() {
+        _word = null;
+        _ids = null;
+        _editing = null;
+      });
+    }
+  }
+
   void _openPage(String? page) => setState(() => _page = page);
 
   void _back() {
@@ -112,11 +135,13 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     } else if (_editing != null) {
       setState(() => _editing = null);
     } else if (_word != null) {
-      _goTab(2);
+      _closeWord();
     } else if (_page == 'collections') {
       _goTab(2);
     } else if (_page == 'weekly') {
       _goTab(4);
+    } else if (_page == 'week') {
+      _openPage('weekly');
     } else if (_page != null) {
       _openPage('collections');
     } else {
@@ -127,7 +152,16 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   Widget? _subPage() => switch (_page) {
         null => null,
         'collections' => CollectionsScreen(onOpen: _openPage),
-        'weekly' => WeeklyRecapScreen(onBack: () => _goTab(4)),
+        'weekly' => WeeklyRecapScreen(
+            weeksAgo: _weeksAgo,
+            onWeek: (n) => setState(() => _weeksAgo = n),
+            onWords: (start) => setState(() {
+              _weekStart = start;
+              _page = 'week';
+            }),
+            onBack: () => _goTab(4),
+          ),
+        'week' => WeekWordsScreen(start: _weekStart!, onBack: () => _openPage('weekly'), onWord: _openFromWeek),
         final String name => CollectionScreen(name: name, onBack: () => _openPage('collections'), onWord: _openWord),
       };
 
@@ -171,8 +205,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                           HomeScreen(onTab: _goTab, onWord: _openWord),
                           JournalScreen(onWord: _openWord),
                           DictionaryScreen(onWord: _openWord, onCollections: () => _openPage('collections')),
-                          ReviewScreen(), // rebuilt when reviews change
-                          GrowthScreen(onRecap: () => _openPage('weekly')),
+                          ReviewScreen(onWord: _openWord),
+                          GrowthScreen(onRecap: () {
+                            _weeksAgo = 0;
+                            _openPage('weekly');
+                          }),
                         ]),
                     ),
                     if (draft.value != null)
@@ -187,17 +224,18 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                           showCaptureSheet(context, initial: d);
                         },
                       ),
-                    if (draft.value == null && _page != null) _subPage()!,
+                    if (draft.value == null && _page != null && _word == null) _subPage()!,
                     if (draft.value == null && _editing != null)
                       EditEntryScreen(
                         id: _editing!,
                         onDone: () => setState(() => _editing = null),
-                        onDeleted: () => _goTab(2),
+                        onDeleted: _closeWord,
                       )
                     else if (draft.value == null && _word != null)
                       WordDetailScreen(
                         startId: _word!,
-                        onBack: () => _goTab(2),
+                        ids: _ids,
+                        onBack: _closeWord,
                         onChanged: (id) => _word = id,
                         onEdit: (id) => setState(() => _editing = id),
                       ),

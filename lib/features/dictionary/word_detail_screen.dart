@@ -5,10 +5,12 @@ import '../../core/widgets/lv_icon.dart';
 import '../../core/widgets/section.dart';
 import '../../data/device.dart';
 import '../../data/library_store.dart';
+import '../../data/word.dart';
 
 /// Swipe left for the next word, right for the previous one.
 class WordDetailScreen extends StatefulWidget {
-  const WordDetailScreen({super.key, required this.startId, required this.onBack, required this.onEdit, required this.onChanged});
+  const WordDetailScreen({super.key, required this.startId, required this.onBack, required this.onEdit, required this.onChanged, this.ids});
+  final List<String>? ids; // swipe through only these
   final String startId;
   final ValueChanged<String> onEdit, onChanged;
   final VoidCallback onBack;
@@ -19,8 +21,10 @@ class WordDetailScreen extends StatefulWidget {
 
 class _WordDetailScreenState extends State<WordDetailScreen> with SingleTickerProviderStateMixin {
   late String _id = widget.startId;
+  List<Word> get _list => widget.ids == null ? library.sorted : [for (final id in widget.ids!) if (library.byId(id) != null) library.byId(id)!];
+
   int get _index {
-    final i = library.sorted.indexWhere((w) => w.id == _id);
+    final i = _list.indexWhere((w) => w.id == _id);
     return i < 0 ? 0 : i;
   }
 
@@ -45,14 +49,14 @@ class _WordDetailScreenState extends State<WordDetailScreen> with SingleTickerPr
     final dir = flick ? speed.sign : _x.value.sign;
     final width = MediaQuery.sizeOf(context).width;
     final next = _index - dir.toInt();
-    if ((!flick && _x.value.abs() < 60) || dir == 0 || next < 0 || next >= library.sorted.length) {
+    if ((!flick && _x.value.abs() < 60) || dir == 0 || next < 0 || next >= _list.length) {
       await _slide(0);
       return;
     }
     _busy = true;
     await _slide(dir * width);
     if (!mounted) return;
-    setState(() => _id = library.sorted[next].id);
+    setState(() => _id = _list[next].id);
     widget.onChanged(_id);
     _scroll.jumpTo(0);
     _x.value = -dir * width;
@@ -67,8 +71,8 @@ class _WordDetailScreenState extends State<WordDetailScreen> with SingleTickerPr
 
   @override
   Widget build(BuildContext context) {
-    if (library.sorted.isEmpty) return const SizedBox();
-    final w = library.sorted[_index];
+    if (_list.isEmpty) return const SizedBox();
+    final w = _list[_index];
     final body = serif(15, weight: 500).copyWith(height: 1.55);
     final card = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       LvCard(
@@ -80,7 +84,7 @@ class _WordDetailScreenState extends State<WordDetailScreen> with SingleTickerPr
             const SizedBox(height: 13),
             FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(w.name, style: serif(43))),
             const SizedBox(height: 10),
-            Center(child: Text('${_index + 1} of ${library.sorted.length} · swipe to browse', style: sans(11, color: LvColors.muted))),
+            Center(child: Text('${_index + 1} of ${_list.length} · swipe to browse', style: sans(11, color: LvColors.muted))),
             Row(children: [
               Flexible(child: Text('${w.type.toUpperCase()} · ${w.category}', style: sans(11, color: LvColors.muted))),
               IconButton(
@@ -107,6 +111,7 @@ class _WordDetailScreenState extends State<WordDetailScreen> with SingleTickerPr
             if (list.isNotEmpty) ...[const Divider(height: 1, color: LvColors.line), _section(title, Text(list.join(', '), style: body))],
           if (w.usage.isNotEmpty) ...[const Divider(height: 1, color: LvColors.line), _section('When to use it', Text(w.usage, style: body))],
           if (w.example.isNotEmpty) ...[const Divider(height: 1, color: LvColors.line), _section('Examples in real life', Text('“${w.example}”', style: sans(12)))],
+          if (w.tags.isNotEmpty) ...[const Divider(height: 1, color: LvColors.line), _section('Tags', Text(w.tags, style: body))],
           if (w.context.isNotEmpty) ...[
             const Divider(height: 1, color: LvColors.line),
             _section(
@@ -133,7 +138,7 @@ class _WordDetailScreenState extends State<WordDetailScreen> with SingleTickerPr
       child: ListView(controller: _scroll, padding: pagePadding, children: [
         Align(
           alignment: Alignment.centerLeft,
-          child: TextButton(onPressed: widget.onBack, child: Text('← Back to dictionary', style: sans(11, weight: 700, color: const Color(0xFF8B7180)))),
+          child: TextButton(onPressed: widget.onBack, child: Text(widget.ids == null ? '← Back to dictionary' : '← Back to the week', style: sans(11, weight: 700, color: const Color(0xFF8B7180)))),
         ),
         AnimatedBuilder(
           animation: _x,

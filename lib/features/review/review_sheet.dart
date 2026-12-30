@@ -13,12 +13,12 @@ import '../auth/auth_screens.dart';
 const reviewTitles = ['Meaning recall', 'Multiple choice', 'Contextual usage', 'Sentence construction', 'Mixed review'];
 const _keys = ['recall', 'choice', 'context', 'sentence'];
 
-Future<void> showReviewSheet(BuildContext context, int mode) => showModalBottomSheet<void>(
+Future<void> showReviewSheet(BuildContext context, int mode, {List<String>? ids}) => showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: const Color(0xFFFBF8F2),
-      builder: (_) => _ReviewSheet(mode),
+      builder: (_) => _ReviewSheet(mode, ids),
     );
 
 String? _blank(Word w) {
@@ -33,8 +33,9 @@ bool _fits(int mode, Word w) => switch (mode) {
     };
 
 class _ReviewSheet extends StatefulWidget {
-  const _ReviewSheet(this.mode);
+  const _ReviewSheet(this.mode, this.ids);
   final int mode;
+  final List<String>? ids;
 
   @override
   State<_ReviewSheet> createState() => _ReviewSheetState();
@@ -43,7 +44,7 @@ class _ReviewSheet extends StatefulWidget {
 class _ReviewSheetState extends State<_ReviewSheet> {
   final _random = Random();
   final _sentence = TextEditingController();
-  late final List<Word> _pool = library.words.where((w) => _fits(widget.mode, w)).toList();
+  late final List<Word> _pool = library.words.where((w) => (widget.ids?.contains(w.id) ?? true) && _fits(widget.mode, w)).toList();
   List<Word> _words = [];
   final List<String> _revisit = [];
   List<String> _options = [];
@@ -55,7 +56,8 @@ class _ReviewSheetState extends State<_ReviewSheet> {
   @override
   void initState() {
     super.initState();
-    _words = (_pool.where((w) => w.isDue).toList()..shuffle()).take(10).toList();
+    // A chosen set is reviewed in full; otherwise only what is due.
+    _words = widget.ids != null ? (_pool.toList()..shuffle()) : (_pool.where((w) => w.isDue).toList()..shuffle()).take(10).toList();
     if (_words.isNotEmpty) _prepare();
   }
 
@@ -67,6 +69,7 @@ class _ReviewSheetState extends State<_ReviewSheet> {
 
   void _prepare() {
     final w = _words[_index];
+    if (widget.ids != null) _practice = !w.isDue; // early words keep their schedule
     final modes = [for (var m = 0; m < 4; m++) if (_fits(m, w)) m];
     _mode = widget.mode == 4 ? modes[_random.nextInt(modes.length)] : widget.mode;
     _revealed = _answered = false;

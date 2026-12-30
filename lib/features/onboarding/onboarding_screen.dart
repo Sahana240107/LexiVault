@@ -89,6 +89,7 @@ class _OnboardingState extends State<OnboardingScreen> {
             final t = await showTimePicker(context: context, initialTime: const TimeOfDay(hour: 19, minute: 0));
             if (t != null && mounted) setState(() => _time = '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}');
           }),
+          if (_time != null) TextButton(onPressed: () => setState(() => _time = null), child: Text('Turn off daily reminder', style: sans(11, weight: 700, color: const Color(0xFF8B7180)))),
           Text('Preferred entry types', style: sans(11, weight: 700)),
           _chips(['Words', 'Idioms', 'Phrasal verbs', 'Phrases'], _types),
         ],

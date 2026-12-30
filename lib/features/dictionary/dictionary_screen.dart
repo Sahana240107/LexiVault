@@ -47,8 +47,8 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
       if (_type > 0 && w.type != kinds[_type]) return false;
       if (_filter == 1 && !w.favorite) return false;
       if (_filter == 2 && w.daysAgo > 7) return false;
-      if (_filter == 3) return false; // review dates arrive in Phase 7
-      return '${w.name} ${w.meaning} ${w.context}'.toLowerCase().contains(q);
+      if (_filter == 3 && !w.isDue) return false;
+      return '${w.name} ${w.meaning} ${w.context} ${w.tags}'.toLowerCase().contains(q);
     }).toList();
     return ListView(padding: pagePadding, children: [
       const PageHeader(eyebrow: 'Every word you’ve kept', title: 'My dictionary', subtitle: 'A little library that’s entirely yours.'),
