@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../data/sample_words.dart';
+import '../../data/word.dart';
 import '../theme/theme.dart';
 import 'components.dart';
 import 'lv_icon.dart';
@@ -70,7 +70,7 @@ class WordRow extends StatelessWidget {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(word.name, style: serif(18)),
-                  Text(word.meaning, maxLines: 1, overflow: TextOverflow.ellipsis, style: sans(11, color: LvColors.muted)),
+                  Text(word.summary, maxLines: 1, overflow: TextOverflow.ellipsis, style: sans(11, color: LvColors.muted)),
                   const SizedBox(height: 3),
                   Text(word.type.toUpperCase(), style: sans(11, color: const Color(0xFF9A8290))),
                 ]),

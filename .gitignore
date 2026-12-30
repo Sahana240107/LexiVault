@@ -4,32 +4,7 @@ build/
 *.iml
 .idea/
 .env
-
-# Android local configuration
-android/local.properties
-android/.gradle/
-android/**/build/
-android/key.properties
-
-# Android signing files
-*.jks
-*.keystore
-
-# Generated Flutter files
-.flutter-plugins-dependencies
-
-# Environment secrets
-.env.*
-!.env.example
-
-# Local Android build and debugging artifacts
-installed.apk
-*.apk
-android/local.properties
-android/.gradle/
-android/**/build/
-
-# Android signing files
-android/key.properties
-*.jks
-*.keystore
+env.json
+.env
+backend/.venv/
+__pycache__/

@@ -3,13 +3,14 @@ import '../../core/theme/theme.dart';
 import '../../core/widgets/components.dart';
 import '../../core/widgets/lv_icon.dart';
 import '../../core/widgets/section.dart';
-import '../../data/sample_words.dart';
+import '../../data/word.dart';
+import '../../data/library_store.dart';
 
 const _heat = [Color(0xFFF1EEE9), Color(0xFFDCE7D8), Color(0xFFC0D2BA), Color(0xFF9FB995), Color(0xFF78966F)];
 
 class JournalScreen extends StatefulWidget {
   const JournalScreen({super.key, required this.onWord});
-  final ValueChanged<int> onWord;
+  final ValueChanged<String> onWord;
 
   @override
   State<JournalScreen> createState() => _JournalScreenState();
@@ -19,7 +20,7 @@ class _JournalScreenState extends State<JournalScreen> {
   DateTime _selected = DateUtils.dateOnly(DateTime.now());
   late DateTime _month = DateTime(_selected.year, _selected.month);
 
-  int _count(DateTime d) => sampleWords.where((w) => DateUtils.isSameDay(w.added, d)).length;
+  int _count(DateTime d) => library.words.where((w) => DateUtils.isSameDay(w.added, d)).length;
 
   Widget _arrow(int step, String glyph, String label) => IconButton.outlined(
         tooltip: label,
@@ -59,7 +60,7 @@ class _JournalScreenState extends State<JournalScreen> {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 eyebrow('Words collected'),
-                Text('${sampleWords.length}', style: display(34)),
+                Text('${library.words.length}', style: display(34)),
                 Text('little discoveries so far', style: sans(11, color: LvColors.muted)),
               ]),
             ),
@@ -96,8 +97,8 @@ class _JournalScreenState extends State<JournalScreen> {
       ),
       SectionHead('Words from this day', '${weekdays[_selected.weekday - 1]}, ${_selected.day} ${months[_selected.month - 1]}',
           trailing: Pill('$count WORD${count == 1 ? '' : 'S'}')),
-      for (final (i, w) in sampleWords.indexed)
-        if (DateUtils.isSameDay(w.added, _selected)) WordRow(w, onTap: () => widget.onWord(i)),
+      for (final w in library.words)
+        if (DateUtils.isSameDay(w.added, _selected)) WordRow(w, onTap: () => widget.onWord(w.id)),
     ]);
   }
 }

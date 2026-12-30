@@ -3,12 +3,15 @@ import '../../core/theme/theme.dart';
 import '../../core/widgets/components.dart';
 import '../../core/widgets/lv_icon.dart';
 import '../../core/widgets/section.dart';
-import '../../data/sample_words.dart';
+import '../../data/word.dart';
+import '../../data/device.dart';
+import '../../data/library_store.dart';
 import '../capture/capture_sheet.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, required this.onTab, required this.onWord});
-  final ValueChanged<int> onTab, onWord;
+  final ValueChanged<int> onTab;
+  final ValueChanged<String> onWord;
 
   Widget _capture(BuildContext context, LvGlyph icon, String title, String note, int mode) => Expanded(
         child: GestureDetector(
@@ -36,7 +39,7 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final now = DateTime.now();
     final date = '${months[now.month - 1]} ${now.day}';
-    const mini = ['Short-lived · adjective', 'Happy discovery · noun', 'Giving off light · adj.'];
+    final today = library.words.where((w) => w.daysAgo == 0).take(3).toList();
     return ListView(padding: pagePadding, children: [
       PageHeader(
         eyebrow: '${weekdays[now.weekday - 1]}, $date',
@@ -55,13 +58,13 @@ class HomeScreen extends StatelessWidget {
               Text('Ephemeral', style: serif(38)),
               IconButton(
                 tooltip: 'Play pronunciation',
-                onPressed: () => soon(context, 'Pronunciation arrives in Phase 4'),
+                onPressed: () => speak('Ephemeral'),
                 icon: const LvIcon(LvGlyph.speaker, size: 18, color: LvColors.accent),
               ),
             ]),
-            Text(sampleWords[0].meaning, style: serif(16, weight: 500)),
+            Text('Lasting for only a short time; fleeting or temporary.', style: serif(16, weight: 500)),
             const SizedBox(height: 10),
-            LvButton('Explore this word', kind: LvButtonKind.soft, onPressed: () => onWord(0)),
+            LvButton('Explore this word', kind: LvButtonKind.soft, onPressed: () => soon(context, 'Word of the day arrives in Phase 5')),
           ]),
         ]),
       ),
@@ -78,16 +81,17 @@ class HomeScreen extends StatelessWidget {
       SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Row(children: [
-          for (var i = 0; i < 3; i++)
+          if (today.isEmpty) Text('Nothing saved yet today.', style: sans(12, color: LvColors.muted)),
+          for (final w in today)
             Padding(
               padding: const EdgeInsets.only(right: 9),
               child: GestureDetector(
-                onTap: () => onWord(i),
+                onTap: () => onWord(w.id),
                 child: LvCard(
                   padding: const EdgeInsets.all(12),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(sampleWords[i].name, style: serif(18)),
-                    Text(mini[i], style: sans(11, color: LvColors.muted)),
+                    Text(w.name, style: serif(18)),
+                    SizedBox(width: 130, child: Text(w.summary, maxLines: 1, overflow: TextOverflow.ellipsis, style: sans(11, color: LvColors.muted))),
                   ]),
                 ),
               ),

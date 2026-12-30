@@ -3,7 +3,9 @@ import '../../core/theme/theme.dart';
 import '../../core/widgets/components.dart';
 import '../../core/widgets/lv_icon.dart';
 import '../../core/widgets/section.dart';
-import '../../data/sample_words.dart';
+import '../../data/library_store.dart';
+import '../auth/auth_screens.dart';
+import '../../data/word.dart';
 
 const _collections = [
   ('Everyday English', 'EVERYDAY', LvGlyph.flower),
@@ -16,17 +18,27 @@ const _collections = [
   ('Useful phrases', 'CONVERSATION', LvGlyph.pencil),
   ('Favourites', 'YOUR SPACE', LvGlyph.sparkle),
 ];
+bool _inCollection(Word w, String name) =>
+    w.category == name ||
+    (name == 'Favourites' && w.favorite) ||
+    (name == 'Idioms' && w.type == 'idiom') ||
+    (name == 'Phrasal verbs' && w.type == 'phrasal') ||
+    (name == 'Useful phrases' && w.type == 'phrase');
+
+List<(String, String, LvGlyph)> get _all => [..._collections, for (final n in library.custom) (n, 'YOUR SPACE', LvGlyph.sparkle)];
+
 const _tints = [Color(0xFFF4E9E9), Color(0xFFE9EEE5), Color(0xFFEEE8F1), Color(0xFFF2ECDF)];
 
 class CollectionsScreen extends StatelessWidget {
   const CollectionsScreen({super.key, required this.onOpen});
   final ValueChanged<String> onOpen;
 
-  Widget _tile(int i) {
-    final (name, over, glyph) = _collections[i];
-    final n = sampleWords.where((w) => w.category == name).length;
+  Widget _tile(BuildContext context, int i) {
+    final (name, over, glyph) = _all[i];
+    final n = library.words.where((w) => _inCollection(w, name)).length;
     return GestureDetector(
       onTap: () => onOpen(name),
+      onLongPress: library.custom.contains(name) ? () => _manage(context, name) : null,
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(color: _tints[i % 4], borderRadius: BorderRadius.circular(19), border: Border.all(color: LvColors.line)),
@@ -44,6 +56,60 @@ class CollectionsScreen extends StatelessWidget {
     );
   }
 
+  Future<String?> _ask(BuildContext context, String title, String action, [String start = '']) {
+    var text = start;
+    return showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(title),
+        content: TextFormField(initialValue: start, autofocus: true, maxLength: 40, onChanged: (v) => text = v),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(c, text.trim()), child: Text(action)),
+        ],
+      ),
+    );
+  }
+
+  bool _taken(BuildContext context, String name) {
+    final taken = _all.any((c) => c.$1.toLowerCase() == name.toLowerCase());
+    if (taken) soon(context, 'That collection already exists');
+    return taken;
+  }
+
+  Future<void> _manage(BuildContext context, String name) async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      builder: (c) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          for (final a in ['Rename', 'Delete']) ListTile(title: Text(a, style: sans(13)), onTap: () => Navigator.pop(c, a)),
+        ]),
+      ),
+    );
+    if (choice == null || !context.mounted) return;
+    if (choice == 'Rename') {
+      final to = await _ask(context, 'Rename collection', 'Rename', name);
+      if (to == null || to.isEmpty || to == name || !context.mounted || _taken(context, to)) return;
+      await guard(context, () => library.renameCollection(name, to));
+    } else {
+      final yes = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(title: Text('Delete “$name”?'), content: const Text('Its words move to Everyday English.'), actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete')),
+        ]),
+      );
+      if (yes == true && context.mounted) await guard(context, () => library.deleteCollection(name));
+    }
+  }
+
+  Future<void> _create(BuildContext context) async {
+    final name = await _ask(context, 'Name your collection', 'Create');
+    if (name == null || name.isEmpty || !context.mounted) return;
+    if (_taken(context, name)) return;
+    await guard(context, () => library.addCollection(name));
+  }
+
   @override
   Widget build(BuildContext context) => ListView(padding: pagePadding, children: [
         const PageHeader(eyebrow: 'A place for every kind of word', title: 'Collections', subtitle: 'Thoughtfully gathered, just like little keepsakes.'),
@@ -58,10 +124,10 @@ class CollectionsScreen extends StatelessWidget {
             crossAxisSpacing: 11,
             mainAxisExtent: MediaQuery.textScalerOf(context).scale(146),
           ),
-          children: [for (var i = 0; i < _collections.length; i++) _tile(i)],
+          children: [for (var i = 0; i < _all.length; i++) _tile(context, i)],
         ),
         const SizedBox(height: 16),
-        LvButton('+ Create a collection', kind: LvButtonKind.soft, onPressed: () => soon(context, 'Creating collections arrives in Phase 3')),
+        LvButton('+ Create a collection', kind: LvButtonKind.soft, onPressed: () => _create(context)),
       ]);
 }
 
@@ -69,11 +135,11 @@ class CollectionScreen extends StatelessWidget {
   const CollectionScreen({super.key, required this.name, required this.onBack, required this.onWord});
   final String name;
   final VoidCallback onBack;
-  final ValueChanged<int> onWord;
+  final ValueChanged<String> onWord;
 
   @override
   Widget build(BuildContext context) {
-    final words = sampleWords.indexed.where((e) => e.$2.category == name).toList();
+    final words = library.words.where((w) => _inCollection(w, name)).toList();
     return ListView(padding: pagePadding, children: [
       Align(alignment: Alignment.centerLeft, child: TextButton(onPressed: onBack, child: Text('← All collections', style: sans(11, weight: 700, color: const Color(0xFF8B7180))))),
       PageHeader(eyebrow: 'A little corner of your dictionary', title: name, subtitle: 'Words gathered in one place.'),
@@ -81,7 +147,7 @@ class CollectionScreen extends StatelessWidget {
       eyebrow('Words in this collection'),
       const SizedBox(height: 10),
       if (words.isEmpty) LvCard(child: Text('This collection is waiting for its first word.', style: serif(16))),
-      for (final (i, w) in words) WordRow(w, onTap: () => onWord(i)),
+      for (final w in words) WordRow(w, onTap: () => onWord(w.id)),
     ]);
   }
 }

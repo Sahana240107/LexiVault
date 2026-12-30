@@ -3,12 +3,12 @@ import '../../core/theme/theme.dart';
 import '../../core/widgets/components.dart';
 import '../../core/widgets/lv_icon.dart';
 import '../../core/widgets/section.dart';
-import '../../data/sample_words.dart';
+import '../../data/library_store.dart';
 
 class DictionaryScreen extends StatefulWidget {
   const DictionaryScreen({super.key, required this.onWord, required this.onCollections});
   final VoidCallback onCollections;
-  final ValueChanged<int> onWord;
+  final ValueChanged<String> onWord;
 
   @override
   State<DictionaryScreen> createState() => _DictionaryScreenState();
@@ -42,10 +42,14 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   @override
   Widget build(BuildContext context) {
     final q = _query.toLowerCase();
-    // All sample entries are words, so only "Everything" and "Words" match.
-    final shown = sampleWords.indexed
-        .where((e) => _type < 2 && '${e.$2.name} ${e.$2.meaning}'.toLowerCase().contains(q))
-        .toList();
+    const kinds = ['', 'word', 'idiom', 'phrasal', 'phrase'];
+    final shown = library.sorted.where((w) {
+      if (_type > 0 && w.type != kinds[_type]) return false;
+      if (_filter == 1 && !w.favorite) return false;
+      if (_filter == 2 && w.daysAgo > 7) return false;
+      if (_filter == 3) return false; // review dates arrive in Phase 7
+      return '${w.name} ${w.meaning} ${w.context}'.toLowerCase().contains(q);
+    }).toList();
     return ListView(padding: pagePadding, children: [
       const PageHeader(eyebrow: 'Every word you’ve kept', title: 'My dictionary', subtitle: 'A little library that’s entirely yours.'),
       const SizedBox(height: 16),
@@ -65,11 +69,24 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
       _chips(_types, _type, (i) => _type = i),
       _chips(_filters, _filter, (i) => _filter = i),
       const SizedBox(height: 8),
-      eyebrow('Your word library · ${sampleWords.length} words'),
+      Row(children: [
+        Expanded(child: eyebrow('Your word library · ${library.words.length} words')),
+        PopupMenuButton<int>(
+          initialValue: library.sort,
+          tooltip: 'Sort entries',
+          onSelected: library.setSort,
+          itemBuilder: (_) => [for (final (i, s) in ['Newest', 'Oldest', 'A–Z'].indexed) PopupMenuItem(value: i, child: Text(s, style: sans(12)))],
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Text('${const ['Newest', 'Oldest', 'A–Z'][library.sort]} ▾', style: sans(11, weight: 700, color: const Color(0xFF8B7180))),
+          ),
+        ),
+      ]),
       const SizedBox(height: 8),
       LvButton('Browse my collections', kind: LvButtonKind.soft, onPressed: widget.onCollections),
       const SizedBox(height: 10),
-      for (final (i, w) in shown) WordRow(w, onTap: () => widget.onWord(i)),
+      if (shown.isEmpty) LvCard(child: Text(library.words.isEmpty ? 'Your dictionary is waiting for its first word.' : 'No entries match.', style: serif(16))),
+      for (final w in shown) WordRow(w, onTap: () => widget.onWord(w.id)),
     ]);
   }
 }

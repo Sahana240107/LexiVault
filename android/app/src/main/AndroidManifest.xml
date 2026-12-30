@@ -45,6 +45,13 @@
                     android:host="login-callback"/>
             </intent-filter>
 
+            <!-- Allow sharing plain text into LexiVault -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
+            </intent-filter>
+
         </activity>
 
         <!-- Flutter plugin registration -->
@@ -54,11 +61,15 @@
 
     </application>
 
-    <!-- Text processing visibility -->
+    <!-- Text processing and TTS service visibility -->
     <queries>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE"/>
         </intent>
     </queries>
 

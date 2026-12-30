@@ -2,7 +2,12 @@ import 'package:flutter/material.dart';
 import '../core/theme/theme.dart';
 import '../core/widgets/botanical_background.dart';
 import '../core/widgets/lv_icon.dart';
+import '../data/device.dart';
+import '../data/draft.dart';
+import '../data/library_store.dart';
+import '../features/capture/preview_screen.dart';
 import '../data/profile_store.dart';
+import '../features/dictionary/edit_entry_screen.dart';
 import '../features/capture/capture_sheet.dart';
 import '../features/collections/collections_screen.dart';
 import '../features/growth/weekly_recap_screen.dart';
@@ -23,20 +28,56 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   int _tab = 0;
-  int? _word;
+  String? _word;
+  String? _editing;
   String? _page; // "collections", "weekly" or a collection name
 
-  void _goTab(int i) => setState(() {
+  @override
+  void initState() {
+    super.initState();
+    draft.addListener(_refresh);
+    onShared(_receiveShared);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _receiveShared());
+  }
+
+  @override
+  void dispose() {
+    onShared(null);
+    draft.removeListener(_refresh);
+    draft.value = null;
+    super.dispose();
+  }
+
+  void _refresh() => setState(() {});
+
+  /// Long passages become the context, so you can type the word you want from them.
+  Future<void> _receiveShared() async {
+    final text = (await takeShared())?.trim();
+    if (text == null || text.isEmpty || !mounted) return;
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    final long = text.length > 300;
+    final passage = text.length > 1000 ? text.substring(0, 1000) : text;
+    showCaptureSheet(context, mode: 2, initial: Draft(text: long ? '' : text, context: long ? passage : ''));
+  }
+
+  void _goTab(int i) {
+    draft.value = null;
+    setState(() {
         _tab = i;
         _word = null;
+        _editing = null;
         _page = null;
-      });
+    });
+  }
 
-  void _openWord(int i) => setState(() {
+  void _openWord(String id) {
+    draft.value = null;
+    setState(() {
         _tab = 2;
-        _word = i;
+        _word = id;
         _page = null;
-      });
+    });
+  }
 
   static const _tabs = [
     (LvGlyph.home, 'Home'),
@@ -49,7 +90,11 @@ class _AppShellState extends State<AppShell> {
   void _openPage(String? page) => setState(() => _page = page);
 
   void _back() {
-    if (_word != null) {
+    if (draft.value != null) {
+      draft.value = null;
+    } else if (_editing != null) {
+      setState(() => _editing = null);
+    } else if (_word != null) {
       _goTab(2);
     } else if (_page == 'collections') {
       _goTab(2);
@@ -90,7 +135,7 @@ class _AppShellState extends State<AppShell> {
     final inset = MediaQuery.paddingOf(context).bottom;
     // Android back returns to Home before leaving the app.
     return PopScope(
-      canPop: _tab == 0 && _word == null && _page == null,
+      canPop: _tab == 0 && _word == null && _page == null && draft.value == null,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _back();
       },
@@ -102,9 +147,9 @@ class _AppShellState extends State<AppShell> {
               child: Column(children: [
                 _topBar(),
                 Expanded(
-                  child: Stack(children: [
+                  child: ListenableBuilder(listenable: library, builder: (_, __) => Stack(children: [
                     Offstage(
-                      offstage: _word != null || _page != null,
+                      offstage: draft.value != null || _word != null || _page != null,
                       child: IndexedStack(index: _tab, children: [
                           HomeScreen(onTab: _goTab, onWord: _openWord),
                           JournalScreen(onWord: _openWord),
@@ -113,15 +158,38 @@ class _AppShellState extends State<AppShell> {
                           GrowthScreen(onRecap: () => _openPage('weekly')),
                         ]),
                     ),
-                    if (_page != null) _subPage()!,
-                    if (_word != null)
-                      WordDetailScreen(key: ValueKey(_word), start: _word!, onBack: () => _goTab(2)),
-                  ]),
+                    if (draft.value != null)
+                      PreviewScreen(
+                        key: ObjectKey(draft.value),
+                        draft: draft.value!,
+                        onOpen: _openWord,
+                        onSaved: () => _goTab(2),
+                        onBack: () {
+                          final d = draft.value;
+                          draft.value = null;
+                          showCaptureSheet(context, initial: d);
+                        },
+                      ),
+                    if (draft.value == null && _page != null) _subPage()!,
+                    if (draft.value == null && _editing != null)
+                      EditEntryScreen(
+                        id: _editing!,
+                        onDone: () => setState(() => _editing = null),
+                        onDeleted: () => _goTab(2),
+                      )
+                    else if (draft.value == null && _word != null)
+                      WordDetailScreen(
+                        startId: _word!,
+                        onBack: () => _goTab(2),
+                        onChanged: (id) => _word = id,
+                        onEdit: (id) => setState(() => _editing = id),
+                      ),
+                  ])),
                 ),
               ]),
             ),
             Positioned(left: 0, right: 0, bottom: 0, child: _bottomBar(inset)),
-            Positioned(left: 0, right: 0, bottom: 62 + inset, child: Center(child: _fab())),
+            if (_editing == null && draft.value == null) Positioned(left: 0, right: 0, bottom: 62 + inset, child: Center(child: _fab())),
           ]),
         ),
       ),

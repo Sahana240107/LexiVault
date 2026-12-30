@@ -1,0 +1,22 @@
+import 'package:flutter/services.dart';
+
+const _channel = MethodChannel('lexivault/device');
+
+/// Each call does nothing where the Android side is missing, such as in tests.
+Future<T?> _call<T>(String method, [Object? argument]) async {
+  try {
+    return await _channel.invokeMethod<T>(method, argument);
+  } on MissingPluginException {
+    return null;
+  }
+}
+
+Future<String?> takeShared() => _call<String>('takeShared');
+Future<String?> listen() => _call<String>('listen');
+Future<bool> speak(String text) async => await _call<bool>('speak', text) ?? false;
+
+void onShared(void Function()? callback) => _channel.setMethodCallHandler(callback == null
+    ? null
+    : (call) async {
+        if (call.method == 'shared') callback();
+      });

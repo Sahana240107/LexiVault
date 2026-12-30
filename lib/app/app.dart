@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/theme/theme.dart';
 import '../core/widgets/components.dart';
+import '../data/library_store.dart';
 import '../data/profile_store.dart';
 import '../features/auth/auth_screens.dart';
 import '../features/onboarding/onboarding_screen.dart';
@@ -25,12 +26,17 @@ class _LexiVaultAppState extends State<LexiVaultApp> {
   void initState() {
     super.initState();
     _userId = Supabase.instance.client.auth.currentUser?.id;
-    if (_userId != null) _profile = profileStore.load();
+    if (_userId != null) {
+      _profile = profileStore.load();
+      library.load(_userId!);
+    }
     _auth = Supabase.instance.client.auth.onAuthStateChange.listen((state) {
       final id = state.session?.user.id;
       if (id != _userId) {
         _navigator.currentState?.popUntil((r) => r.isFirst);
         profileStore.clear();
+        library.forget();
+        if (id != null) library.load(id);
         setState(() {
           _userId = id;
           _profile = id == null ? null : profileStore.load();

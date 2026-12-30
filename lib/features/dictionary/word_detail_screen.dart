@@ -3,12 +3,14 @@ import '../../core/theme/theme.dart';
 import '../../core/widgets/components.dart';
 import '../../core/widgets/lv_icon.dart';
 import '../../core/widgets/section.dart';
-import '../../data/sample_words.dart';
+import '../../data/device.dart';
+import '../../data/library_store.dart';
 
 /// Swipe left for the next word, right for the previous one.
 class WordDetailScreen extends StatefulWidget {
-  const WordDetailScreen({super.key, required this.start, required this.onBack});
-  final int start;
+  const WordDetailScreen({super.key, required this.startId, required this.onBack, required this.onEdit, required this.onChanged});
+  final String startId;
+  final ValueChanged<String> onEdit, onChanged;
   final VoidCallback onBack;
 
   @override
@@ -16,7 +18,12 @@ class WordDetailScreen extends StatefulWidget {
 }
 
 class _WordDetailScreenState extends State<WordDetailScreen> with SingleTickerProviderStateMixin {
-  late int _index = widget.start;
+  late String _id = widget.startId;
+  int get _index {
+    final i = library.sorted.indexWhere((w) => w.id == _id);
+    return i < 0 ? 0 : i;
+  }
+
   late final _x = AnimationController.unbounded(vsync: this);
   final _scroll = ScrollController();
   bool _busy = false;
@@ -38,14 +45,15 @@ class _WordDetailScreenState extends State<WordDetailScreen> with SingleTickerPr
     final dir = flick ? speed.sign : _x.value.sign;
     final width = MediaQuery.sizeOf(context).width;
     final next = _index - dir.toInt();
-    if ((!flick && _x.value.abs() < 60) || dir == 0 || next < 0 || next >= sampleWords.length) {
+    if ((!flick && _x.value.abs() < 60) || dir == 0 || next < 0 || next >= library.sorted.length) {
       await _slide(0);
       return;
     }
     _busy = true;
     await _slide(dir * width);
     if (!mounted) return;
-    setState(() => _index = next);
+    setState(() => _id = library.sorted[next].id);
+    widget.onChanged(_id);
     _scroll.jumpTo(0);
     _x.value = -dir * width;
     await _slide(0);
@@ -59,7 +67,8 @@ class _WordDetailScreenState extends State<WordDetailScreen> with SingleTickerPr
 
   @override
   Widget build(BuildContext context) {
-    final w = sampleWords[_index];
+    if (library.sorted.isEmpty) return const SizedBox();
+    final w = library.sorted[_index];
     final body = serif(15, weight: 500).copyWith(height: 1.55);
     final card = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       LvCard(
@@ -71,12 +80,14 @@ class _WordDetailScreenState extends State<WordDetailScreen> with SingleTickerPr
             const SizedBox(height: 13),
             FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(w.name, style: serif(43))),
             const SizedBox(height: 10),
-            Center(child: Text('${_index + 1} of ${sampleWords.length} · swipe to browse', style: sans(11, color: LvColors.muted))),
+            Center(child: Text('${_index + 1} of ${library.sorted.length} · swipe to browse', style: sans(11, color: LvColors.muted))),
             Row(children: [
               Flexible(child: Text('${w.type.toUpperCase()} · ${w.category}', style: sans(11, color: LvColors.muted))),
               IconButton(
                 tooltip: 'Play pronunciation',
-                onPressed: () => soon(context, 'Pronunciation arrives in Phase 4'),
+                onPressed: () async {
+                  if (!await speak(w.name) && context.mounted) soon(context, 'The voice is not ready yet');
+                },
                 icon: const LvIcon(LvGlyph.speaker, size: 16, color: LvColors.accent),
               ),
             ]),
@@ -87,24 +98,27 @@ class _WordDetailScreenState extends State<WordDetailScreen> with SingleTickerPr
       const SizedBox(height: 12),
       LvCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          _section('Meaning', Text(w.meaning, style: body)),
-          const Divider(height: 1, color: LvColors.line),
-          _section('In simple words', Text(w.context, style: body)),
-          const Divider(height: 1, color: LvColors.line),
-          _section('Examples in real life', Text('“${w.context}”', style: sans(12))),
-          const Divider(height: 1, color: LvColors.line),
-          _section(
-            'Your original context',
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
-              decoration: const BoxDecoration(color: Color(0xFFF7F1EE), border: Border(left: BorderSide(color: LvColors.rose2, width: 2))),
-              child: Text(w.context, style: serif(14, weight: 500).copyWith(fontStyle: FontStyle.italic)),
+          _section('Meaning', Text(w.summary, style: body)),
+          if (w.simple.isNotEmpty) ...[const Divider(height: 1, color: LvColors.line), _section('In simple words', Text(w.simple, style: body))],
+          for (final (title, list) in [('Synonyms', w.synonyms), ('Antonyms', w.antonyms)])
+            if (list.isNotEmpty) ...[const Divider(height: 1, color: LvColors.line), _section(title, Text(list.join(', '), style: body))],
+          if (w.usage.isNotEmpty) ...[const Divider(height: 1, color: LvColors.line), _section('When to use it', Text(w.usage, style: body))],
+          if (w.example.isNotEmpty) ...[const Divider(height: 1, color: LvColors.line), _section('Examples in real life', Text('“${w.example}”', style: sans(12)))],
+          if (w.context.isNotEmpty) ...[
+            const Divider(height: 1, color: LvColors.line),
+            _section(
+              'Your original context',
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+                decoration: const BoxDecoration(color: Color(0xFFF7F1EE), border: Border(left: BorderSide(color: LvColors.rose2, width: 2))),
+                child: Text(w.context, style: serif(14, weight: 500).copyWith(fontStyle: FontStyle.italic)),
+              ),
             ),
-          ),
+          ],
         ]),
       ),
       const SizedBox(height: 12),
-      LvButton('Edit entry', kind: LvButtonKind.soft, onPressed: () => soon(context, 'Editing arrives in Phase 3')),
+      LvButton('Edit entry', kind: LvButtonKind.soft, onPressed: () => widget.onEdit(w.id)),
     ]);
 
     return GestureDetector(

@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/theme/theme.dart';
 import '../../core/widgets/components.dart';
 import '../../core/widgets/section.dart';
+import '../../data/device.dart';
 import '../auth/auth_screens.dart';
 import '../onboarding/onboarding_screen.dart';
 
@@ -34,7 +35,7 @@ class ProfileScreen extends StatelessWidget {
         ('Name and level', () => open(const OnboardingScreen(editStep: 0))),
         ('Goals, reminders and entry types', () => open(const OnboardingScreen(editStep: 1))),
         ('Weekly recap notifications', () => soon(context, 'Notifications arrive in Phase 9')),
-        ('Pronunciation voice', () => soon(context, 'Pronunciation arrives in Phase 4')),
+        ('Pronunciation voice', () => speak('ephemeral')),
       ]),
       _group('Account and data', [
         ('Change password', () => open(const NewPasswordScreen())),
