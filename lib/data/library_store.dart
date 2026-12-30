@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'schedule.dart';
 import 'word.dart';
 
 const builtInCollections = ['Everyday English', 'Academic vocabulary', 'Professional English', 'Emotions & expressions', 'Descriptive words'];
@@ -79,6 +80,18 @@ class LibraryStore extends ChangeNotifier {
       offline = true;
       notifyListeners();
     }
+  }
+
+  Future<void> review(Word w, Rating rating, String mode, String? confused) async {
+    final now = DateTime.now();
+    await update(w.id, {
+      'step': nextStep(w.step, rating),
+      'due': isoDay(DateTime(now.year, now.month, now.day + gapDays(w.step, rating))),
+      'last_reviewed': isoDay(now),
+      'misses': w.misses + (rating == Rating.forgot ? 1 : 0),
+      if (confused != null) 'confused_with': confused,
+    });
+    await _db.from('reviews').insert({'entry_id': w.id, 'mode': mode, 'rating': rating.name});
   }
 
   Future<void> retry() async {

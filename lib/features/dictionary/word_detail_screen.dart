@@ -91,7 +91,10 @@ class _WordDetailScreenState extends State<WordDetailScreen> with SingleTickerPr
                 icon: const LvIcon(LvGlyph.speaker, size: 16, color: LvColors.accent),
               ),
             ]),
-            Align(alignment: Alignment.centerLeft, child: Pill(w.daysAgo == 0 ? 'ADDED TODAY' : 'ADDED ${w.daysAgo} DAYS AGO')),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              Pill(w.daysAgo == 0 ? 'ADDED TODAY' : 'ADDED ${w.daysAgo} DAYS AGO'),
+              Pill(w.learningState.toUpperCase()),
+            ]),
           ]),
         ]),
       ),

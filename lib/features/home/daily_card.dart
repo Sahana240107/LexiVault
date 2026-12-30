@@ -5,8 +5,9 @@ import '../../core/widgets/lv_icon.dart';
 import '../../core/widgets/section.dart';
 import '../../data/daily_word_store.dart';
 import '../../data/device.dart';
-import '../../data/draft.dart';
 import '../../data/library_store.dart';
+import '../../data/word.dart';
+import 'explore_screen.dart';
 
 class DailyCard extends StatelessWidget {
   const DailyCard({super.key, required this.onWord});
@@ -56,25 +57,15 @@ class DailyCard extends StatelessWidget {
         ]),
         Text(card['meaning'] as String, style: serif(16, weight: 500)),
         const SizedBox(height: 10),
-        LvButton('Explore this word', kind: LvButtonKind.soft, onPressed: () {
-          final saved = library.words.where((w) => w.name.toLowerCase() == word.toLowerCase()).firstOrNull;
-          if (saved != null) {
-            onWord(saved.id);
-            return;
+        LvButton('Explore this word', kind: LvButtonKind.soft, onPressed: () async {
+          Word? find() => library.words.where((w) => w.name.toLowerCase() == word.toLowerCase()).firstOrNull;
+          var saved = find();
+          if (saved == null) {
+            final added = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => ExploreScreen(card: card)));
+            if (added != true) return;
+            saved = find();
           }
-          // Opens the preview with the stored details, so no new AI request.
-          draft.value = Draft(text: word, card: {
-            'name': word,
-            'type': 'word',
-            'meaning': card['meaning'],
-            'simple': card['explanation'],
-            'usage': '',
-            'example': List<String>.from(card['example_sentences']).join('\n'),
-            'synonyms': card['synonyms'],
-            'antonyms': card['antonyms'],
-            'tags': <String>[],
-            'collection': 'Everyday English',
-          });
+          if (saved != null) onWord(saved.id);
         }),
       ]),
     ]);

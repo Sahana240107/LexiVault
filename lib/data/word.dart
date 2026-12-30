@@ -16,6 +16,14 @@ class Word {
   String get category => _text('category');
   bool get favorite => row['favorite'] == true;
 
+  int get step => (row['step'] as int?) ?? 0;
+  int get misses => (row['misses'] as int?) ?? 0;
+  String get confusedWith => _text('confused_with');
+  bool get isDue => _text('due').isEmpty || !DateTime.parse(_text('due')).isAfter(DateTime.now());
+  bool get reviewedToday => _text('last_reviewed') == DateTime.now().toIso8601String().split('T').first;
+  bool get needsAttention => misses >= 2 && step < 4;
+  String get learningState => _text('last_reviewed').isEmpty ? 'New' : (step >= 6 ? 'Mastered' : (step >= 4 ? 'Familiar' : 'Learning'));
+
   DateTime get added {
     final t = DateTime.parse(_text('created_at')).toLocal();
     return DateTime(t.year, t.month, t.day);

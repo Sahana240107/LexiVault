@@ -7,6 +7,7 @@ import '../../data/word.dart';
 import '../../data/library_store.dart';
 import '../../data/profile_store.dart';
 import '../capture/capture_sheet.dart';
+import '../review/review_sheet.dart';
 import 'daily_card.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -39,6 +40,8 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
+    final due = library.words.where((w) => w.isDue).length;
+    final reviewed = library.words.where((w) => w.reviewedToday).length;
     final count = library.words.where((w) => w.daysAgo == 0).length;
     final goal = (profileStore.data['daily_goal'] as int?) ?? 6;
     final greeting = now.hour < 12 ? 'Good morning' : (now.hour < 17 ? 'Good afternoon' : 'Good evening');
@@ -96,17 +99,20 @@ class HomeScreen extends StatelessWidget {
       LvCard(
         child: Row(children: [
           Stack(alignment: Alignment.center, children: [
-            const SizedBox(width: 44, height: 44, child: CircularProgressIndicator(value: .72, strokeWidth: 5, color: LvColors.sage2, backgroundColor: Color(0xFFE9E6DF))),
-            Text('72%', style: sans(11, weight: 700, color: LvColors.sage2)),
+            SizedBox(width: 44, height: 44, child: CircularProgressIndicator(value: (reviewed / goal).clamp(0.0, 1.0), strokeWidth: 5, color: LvColors.sage2, backgroundColor: Color(0xFFE9E6DF))),
+            Text('${(reviewed / goal * 100).clamp(0, 100).round()}%', style: sans(11, weight: 700, color: LvColors.sage2)),
           ]),
           const SizedBox(width: 13),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('4 words are waiting', style: serif(17)),
+              Text(due == 1 ? '1 word is waiting' : '$due words are waiting', style: serif(17)),
               Text('A few minutes today will help them stay.', style: sans(11, color: LvColors.muted)),
             ]),
           ),
-          LvButton('Review', kind: LvButtonKind.soft, onPressed: () => onTab(3)),
+          LvButton('Review', kind: LvButtonKind.soft, onPressed: () {
+            onTab(3);
+            showReviewSheet(context, 4);
+          }),
         ]),
       ),
     ]);

@@ -163,7 +163,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                           HomeScreen(onTab: _goTab, onWord: _openWord),
                           JournalScreen(onWord: _openWord),
                           DictionaryScreen(onWord: _openWord, onCollections: () => _openPage('collections')),
-                          const ReviewScreen(),
+                          ReviewScreen(), // rebuilt when reviews change
                           GrowthScreen(onRecap: () => _openPage('weekly')),
                         ]),
                     ),
