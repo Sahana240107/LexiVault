@@ -26,7 +26,7 @@ class AppShell extends StatefulWidget {
   State<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> {
+class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   int _tab = 0;
   String? _word;
   String? _editing;
@@ -36,6 +36,7 @@ class _AppShellState extends State<AppShell> {
   void initState() {
     super.initState();
     draft.addListener(_refresh);
+    WidgetsBinding.instance.addObserver(this);
     onShared(_receiveShared);
     WidgetsBinding.instance.addPostFrameCallback((_) => _receiveShared());
   }
@@ -44,11 +45,18 @@ class _AppShellState extends State<AppShell> {
   void dispose() {
     onShared(null);
     draft.removeListener(_refresh);
+    WidgetsBinding.instance.removeObserver(this);
     draft.value = null;
     super.dispose();
   }
 
   void _refresh() => setState(() {});
+
+  // Today's word and list are recalculated when you return to the app.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refresh();
+  }
 
   /// Long passages become the context, so you can type the word you want from them.
   Future<void> _receiveShared() async {

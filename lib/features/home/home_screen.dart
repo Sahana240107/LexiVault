@@ -4,7 +4,9 @@ import '../../core/widgets/components.dart';
 import '../../core/widgets/lv_icon.dart';
 import '../../core/widgets/section.dart';
 import '../../data/word.dart';
+import '../../data/daily_words.dart';
 import '../../data/device.dart';
+import '../../data/draft.dart';
 import '../../data/library_store.dart';
 import '../capture/capture_sheet.dart';
 
@@ -38,6 +40,8 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
+    final (daily, part, sound, meaning) = wordOfTheDay();
+    final saved = library.words.where((w) => w.name.toLowerCase() == daily.toLowerCase()).firstOrNull;
     final date = '${months[now.month - 1]} ${now.day}';
     final today = library.words.where((w) => w.daysAgo == 0).take(3).toList();
     return ListView(padding: pagePadding, children: [
@@ -52,19 +56,25 @@ class HomeScreen extends StatelessWidget {
         child: Stack(children: [
           Positioned(right: 0, top: 0, child: LvIcon(LvGlyph.flower, size: 60, color: LvColors.sage.withAlpha(80))),
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            eyebrow('Adjective · /ɪˈfem.ər.əl/'),
+            eyebrow('$part · $sound'),
             const SizedBox(height: 8),
             Row(children: [
-              Text('Ephemeral', style: serif(38)),
+              Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(daily, style: serif(38)))),
               IconButton(
                 tooltip: 'Play pronunciation',
-                onPressed: () => speak('Ephemeral'),
+                onPressed: () => speak(daily),
                 icon: const LvIcon(LvGlyph.speaker, size: 18, color: LvColors.accent),
               ),
             ]),
-            Text('Lasting for only a short time; fleeting or temporary.', style: serif(16, weight: 500)),
+            Text(meaning, style: serif(16, weight: 500)),
             const SizedBox(height: 10),
-            LvButton('Explore this word', kind: LvButtonKind.soft, onPressed: () => soon(context, 'Word of the day arrives in Phase 5')),
+            LvButton('Explore this word', kind: LvButtonKind.soft, onPressed: () {
+              if (saved != null) {
+                onWord(saved.id);
+              } else {
+                draft.value = Draft(text: daily);
+              }
+            }),
           ]),
         ]),
       ),
